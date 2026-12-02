@@ -23,6 +23,7 @@ import {
   type FieldOfView,
   type ImagingFilter,
   type NightTrack,
+  type PanchangDay,
   type RankedTarget,
   type SamplingAdvice,
   type Site,
@@ -40,7 +41,7 @@ import {
   telescopes as seedTelescopes,
 } from "@dss/data";
 import * as Location from "expo-location";
-import { fetchPlace } from "@/lib/api";
+import { fetchPanchang, fetchPlace } from "@/lib/api";
 import { loadSession, resolveSite, saveSession, type GearRig } from "@/lib/storage";
 import type { ThemeName } from "@/theme/tokens";
 
@@ -110,6 +111,7 @@ export function usePlanner() {
   const [bortleLoading, setBortleLoading] = useState(false);
   const [includeExtendedCatalogue, setIncludeExtendedCatalogue] = useState(false);
   const [includeComponentObjects, setIncludeComponentObjects] = useState(false);
+  const [panchang, setPanchang] = useState<PanchangDay | null>(null);
   const hadStoredSite = useRef(false);
   const siteLocked = useRef(false);
 
@@ -242,6 +244,20 @@ export function usePlanner() {
   const locationReady = placeStatus === "gps" || placeStatus === "saved";
 
   useEffect(() => {
+    if (!hydrated || !locationReady || !date || !site.timezone) {
+      setPanchang(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchPanchang(site.latitude, site.longitude, site.timezone, date).then((body) => {
+      if (!cancelled) setPanchang(body?.day ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, locationReady, site.latitude, site.longitude, site.timezone, date]);
+
+  useEffect(() => {
     if (!hydrated) return;
     void saveSession({
       version: 5,
@@ -347,7 +363,10 @@ export function usePlanner() {
     listFilter === "custom"
       ? `${customListRanges.minFrameFillPercent}|${customListRanges.maxFrameFillPercent}|${customListRanges.minImageableHours}|${customListRanges.maxImageableHours}`
       : "off";
-  const shortlistKey = `${site.latitude}|${site.longitude}|${site.timezone}|${date}|${targetQuery.types.join(",")}|${targetQuery.catalogues.join(",")}|${targetQuery.maxMagnitude ?? ""}|${targetQuery.minSizeArcmin ?? ""}|${fieldKey}|${listFilter}|${customRangesKey}|${bortle}|${includeExtendedCatalogue ? "extended" : "core"}|${includeComponentObjects ? "components" : "hosts"}`;
+  const panchangKey = panchang
+    ? `${panchang.sunrise ?? ""}|${panchang.sunset ?? ""}|${panchang.moonrise ?? ""}|${panchang.moonset ?? ""}`
+    : "none";
+  const shortlistKey = `${site.latitude}|${site.longitude}|${site.timezone}|${date}|${targetQuery.types.join(",")}|${targetQuery.catalogues.join(",")}|${targetQuery.maxMagnitude ?? ""}|${targetQuery.minSizeArcmin ?? ""}|${fieldKey}|${listFilter}|${customRangesKey}|${bortle}|${includeExtendedCatalogue ? "extended" : "core"}|${includeComponentObjects ? "components" : "hosts"}|${panchangKey}`;
   const setupReady = locationReady && Boolean(date) && Boolean(telescope) && Boolean(camera);
 
   const shortlist = useMemo(() => {
@@ -365,11 +384,11 @@ export function usePlanner() {
     const timer = setTimeout(() => {
       setRanked({
         key: shortlistKey,
-        items: rankTargets(catalogue, site, date, 100, targetQuery, field, listFilter, bortle, customListRanges),
+        items: rankTargets(catalogue, site, date, 100, targetQuery, field, listFilter, bortle, customListRanges, panchang),
       });
     }, 16);
     return () => clearTimeout(timer);
-  }, [hydrated, catalogue, site, date, shortlistKey, targetQuery, field, listFilter, bortle, customListRanges, setupReady]);
+  }, [hydrated, catalogue, site, date, shortlistKey, targetQuery, field, listFilter, bortle, customListRanges, setupReady, panchang]);
 
   function setCustomListRanges(next: CustomListRanges) {
     setCustomListRangesState(clampCustomListRanges(next));
@@ -394,8 +413,9 @@ export function usePlanner() {
       dateIso: date,
       stepMinutes: IMAGEABLE_SAMPLE_MINUTES,
       band: bandAdvice(selected.type),
+      panchang,
     });
-  }, [selected, site, date, setupReady]);
+  }, [selected, site, date, setupReady, panchang]);
 
   const results = useMemo(() => {
     if (!catalogue || query.trim().length < 1) return [];
@@ -766,6 +786,7 @@ export function usePlanner() {
     pointing,
     setPointing,
     track,
+    panchang,
     telescopes,
     cameraList,
     filterList,

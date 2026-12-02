@@ -1,5 +1,6 @@
 import * as Astronomy from "astronomy-engine";
 import { isImageableSample, type BandAdvice } from "./planning";
+import { isMoonUp, isWithinSolarNight, solarNightBounds, type PanchangDay } from "./panchang";
 import { type Site } from "./types";
 import { nightInstants, parseIsoDate, zonedDateTimeToUtc } from "./time";
 
@@ -26,6 +27,12 @@ export type NightTrack = {
   moonPhaseAngle: number;
   moonIlluminatedFraction: number;
   moonPhaseName: string;
+  /** Panchang sunset→sunrise when provided; otherwise null (charts fall back to sun altitude). */
+  solarNightStart: Date | null;
+  solarNightEnd: Date | null;
+  /** Moon rise/set in the noon→noon session (Panchang when set, else astronomy-engine). */
+  moonRise: Date | null;
+  moonSet: Date | null;
 };
 
 const DEG = 180 / Math.PI;
@@ -109,9 +116,13 @@ export function buildNightTrack(input: {
   stepMinutes?: number;
   /** Target band — broadband windows exclude bright-Moon time. */
   band?: BandAdvice;
+  /** Optional Panchang rise/set — drives solar night + moon-up gates when present. */
+  panchang?: PanchangDay | null;
 }): NightTrack {
   const step = input.stepMinutes ?? 5;
   const band = input.band ?? "broadband";
+  const panchang = input.panchang ?? null;
+  const nightBounds = panchang ? solarNightBounds(panchang) : null;
   const instants = nightInstants(input.dateIso, input.site.timezone, step);
   const observer = observerFor(input.site);
   const samples: TrackSample[] = [];
@@ -133,6 +144,8 @@ export function buildNightTrack(input: {
     const sunAltitude = bodyAltitude(Astronomy.Body.Sun, time, observer);
     const moonSeparationDeg = angularSeparationDeg(targetVector, moonVector);
     const geometric = geometricAltitude(targetVector, Astronomy.Rotation_EQJ_HOR(astroTime, observer).rot);
+    const withinSolarNight = panchang ? isWithinSolarNight(time, panchang) : null;
+    const moonUp = panchang ? isMoonUp(time, panchang) : null;
     const usable = isImageableSample({
       band,
       targetAltitudeDeg: geometric,
@@ -140,6 +153,8 @@ export function buildNightTrack(input: {
       moonAltitudeDeg: moonAltitude,
       illuminatedFraction,
       moonSeparationDeg,
+      withinSolarNight,
+      moonUp,
     });
     samples.push({ time, targetAltitude, moonAltitude, sunAltitude, moonSeparationDeg, usable });
     if (targetAltitude > maxTargetAltitude) {
@@ -150,6 +165,13 @@ export function buildNightTrack(input: {
 
   const usableIntervals = mergeUsable(samples, step);
   const usableHours = hoursInIntervals(usableIntervals);
+  const moonEvents = resolveMoonEvents({
+    site: input.site,
+    dateIso: input.dateIso,
+    panchang,
+    windowStart: instants[0] ?? midnight,
+    windowEnd: instants[instants.length - 1] ?? midnight,
+  });
 
   return {
     samples,
@@ -160,7 +182,61 @@ export function buildNightTrack(input: {
     moonPhaseAngle: phaseAngle,
     moonIlluminatedFraction: illuminatedFraction,
     moonPhaseName: moonPhaseName(phaseAngle),
+    solarNightStart: nightBounds?.start ?? null,
+    solarNightEnd: nightBounds?.end ?? null,
+    moonRise: moonEvents.rise,
+    moonSet: moonEvents.set,
   };
+}
+
+function parsePanchangInstant(value: string | undefined): Date | null {
+  if (!value?.trim()) return null;
+  const parsed = new Date(value.trim());
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function resolveMoonEvents(input: {
+  site: Site;
+  dateIso: string;
+  panchang: PanchangDay | null;
+  windowStart: Date;
+  windowEnd: Date;
+}): { rise: Date | null; set: Date | null } {
+  if (input.panchang) {
+    const rise = parsePanchangInstant(input.panchang.moonrise);
+    const set = parsePanchangInstant(input.panchang.moonset);
+    if (rise || set) return { rise, set };
+  }
+  const observer = observerFor(input.site);
+  const spanDays = Math.max(1.1, (input.windowEnd.getTime() - input.windowStart.getTime()) / 86_400_000 + 0.1);
+  const rise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, input.windowStart, spanDays);
+  const set = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, input.windowStart, spanDays);
+  return {
+    rise: rise ? rise.date : null,
+    set: set ? set.date : null,
+  };
+}
+
+/** Split samples into polylines for times when the Moon is at/above the horizon. */
+export function moonAboveHorizonChunks(
+  samples: { time: Date; moonAltitude: number }[],
+  xAt: (timeMs: number) => number,
+  yAt: (altitude: number) => number,
+): string[] {
+  const chunks: string[] = [];
+  let current: string[] = [];
+  for (const sample of samples) {
+    if (sample.moonAltitude >= 0) {
+      current.push(`${xAt(sample.time.getTime())},${yAt(sample.moonAltitude)}`);
+    } else if (current.length >= 2) {
+      chunks.push(current.join(" "));
+      current = [];
+    } else {
+      current = [];
+    }
+  }
+  if (current.length >= 2) chunks.push(current.join(" "));
+  return chunks;
 }
 
 export function imageableWindowHours(samples: { time: Date; usable: boolean }[], stepMinutes: number): number {
@@ -197,10 +273,17 @@ export type HorizonRotation = {
   moonIlluminatedFraction: number;
   moonVector: { x: number; y: number; z: number };
   matrix: number[][];
+  withinSolarNight: boolean | null;
+  moonUp: boolean | null;
 };
 
 /** Shared sun altitudes and EQJ→horizon matrices for scoring many targets. */
-export function nightHorizonGrid(site: Site, dateIso: string, stepMinutes: number): HorizonRotation[] {
+export function nightHorizonGrid(
+  site: Site,
+  dateIso: string,
+  stepMinutes: number,
+  panchang?: PanchangDay | null,
+): HorizonRotation[] {
   const observer = observerFor(site);
   const instants = nightInstants(dateIso, site.timezone, stepMinutes);
   const mid = instants[Math.floor(instants.length / 2)] ?? new Date();
@@ -217,6 +300,8 @@ export function nightHorizonGrid(site: Site, dateIso: string, stepMinutes: numbe
       sunAltitude,
       moonAltitude: geometricAltitude(moonVector, matrix),
       moonIlluminatedFraction,
+      withinSolarNight: panchang ? isWithinSolarNight(time, panchang) : null,
+      moonUp: panchang ? isMoonUp(time, panchang) : null,
       moonVector,
       matrix,
     };

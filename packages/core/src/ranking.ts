@@ -21,6 +21,7 @@ import {
 } from "./planning";
 import { cataloguePopularityRank, isObscureCatalogueOnly } from "./catalogue";
 import { angularSeparationDeg, equatorialUnit, geometricAltitude, imageableWindowHours, nightHorizonGrid, type HorizonRotation } from "./altitude";
+import type { PanchangDay } from "./panchang";
 import {
   EMPTY_TARGET_QUERY,
   IMAGEABLE_SAMPLE_MINUTES,
@@ -129,11 +130,14 @@ function scoreObject(
       moonAltitudeDeg: cell.moonAltitude,
       illuminatedFraction: cell.moonIlluminatedFraction,
       moonSeparationDeg: separation,
+      withinSolarNight: cell.withinSolarNight,
+      moonUp: cell.moonUp,
     });
     usableSamples.push({ time: cell.time, usable });
     if (altitude >= 0) {
       aboveSteps += 1;
-      if (cell.moonAltitude >= 0) {
+      const cellMoonUp = cell.moonUp ?? cell.moonAltitude >= 0;
+      if (cellMoonUp) {
         moonUp = true;
         if (minSeparation == null || separation < minSeparation) minSeparation = separation;
       }
@@ -234,8 +238,9 @@ export function rankTargets(
   listFilter: TargetListFilter = "all",
   bortle = 5,
   customRanges: CustomListRanges = DEFAULT_CUSTOM_LIST_RANGES,
+  panchang: PanchangDay | null = null,
 ): RankedTarget[] {
-  const grid = nightHorizonGrid(site, dateIso, IMAGEABLE_SAMPLE_MINUTES);
+  const grid = nightHorizonGrid(site, dateIso, IMAGEABLE_SAMPLE_MINUTES, panchang);
   const stepHours = IMAGEABLE_SAMPLE_MINUTES / 60;
   const scored = objects
     .filter((object) => passesTargetQuery(object, query))

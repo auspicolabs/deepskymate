@@ -157,11 +157,13 @@ export default function MultiRigsPlannerScreen() {
       site: planner.site,
       dateIso: planner.date,
       assignments,
+      panchang: planner.panchang,
     });
   }, [
     planner.setupReady,
     planner.site,
     planner.date,
+    planner.panchang,
     planner.telescopes,
     planner.cameraList,
     planner.filterList,

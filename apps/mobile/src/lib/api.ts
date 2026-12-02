@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import type { PanchangDay } from "@dss/core";
 import { cachePlate, cacheWeather, readPlateCache, readWeatherCache } from "./storage";
 
 function apiBase(): string {
@@ -29,6 +30,23 @@ export async function fetchGeocode(query: string): Promise<{ id: string; name: s
   if (!response.ok) throw new Error("geocode");
   const body = (await response.json()) as { results?: { id: string; name: string; latitude: number; longitude: number; timezone: string }[] };
   return body.results ?? [];
+}
+
+export async function fetchPanchang(
+  lat: number,
+  lon: number,
+  tz: string,
+  dateIso: string,
+): Promise<{ day: PanchangDay } | null> {
+  try {
+    const response = await fetch(
+      `${apiBase()}/api/panchang?lat=${lat}&lon=${lon}&tz=${encodeURIComponent(tz)}&date=${encodeURIComponent(dateIso)}`,
+    );
+    if (!response.ok) return null;
+    return (await response.json()) as { day: PanchangDay };
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchWeather(lat: number, lon: number, tz: string): Promise<{ hours: unknown[]; cached?: boolean; offline?: boolean }> {

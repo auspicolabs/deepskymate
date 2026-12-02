@@ -1,5 +1,6 @@
 import { buildNightTrack, type NightTrack, type TimeInterval } from "./altitude";
 import { objectTitle } from "./catalogue";
+import type { PanchangDay } from "./panchang";
 import {
   MOON_BRIGHT_FRACTION,
   bandAdviceForObject,
@@ -119,6 +120,7 @@ export function buildMultiTargetTracks(input: {
   site: Site;
   dateIso: string;
   stepMinutes?: number;
+  panchang?: PanchangDay | null;
 }): MultiTargetTrack[] {
   const objects = input.objects.slice(0, MULTI_TARGET_MAX);
   return objects.map((object) => {
@@ -130,6 +132,7 @@ export function buildMultiTargetTracks(input: {
       dateIso: input.dateIso,
       stepMinutes: input.stepMinutes,
       band,
+      panchang: input.panchang,
     });
     return { object, track, band };
   });

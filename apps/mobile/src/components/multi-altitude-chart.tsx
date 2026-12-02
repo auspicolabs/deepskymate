@@ -4,6 +4,7 @@ import Svg, { Circle, G, Line, Polyline, Text as SvgText } from "react-native-sv
 import {
   IMAGEABLE_MIN_ALTITUDE_DEG,
   formatClock,
+  moonAboveHorizonChunks,
   type NightTrack,
   type TimeInterval,
   type TrackSample,
@@ -37,8 +38,11 @@ export function MultiAltitudeChart({
 }) {
   const c = colors(theme);
   const baseSamples = useMemo(() => {
-    const first = series[0]?.track.samples ?? [];
-    return darkSamples(first);
+    const track = series[0]?.track;
+    return darkSamples(track?.samples ?? [], {
+      start: track?.solarNightStart ?? null,
+      end: track?.solarNightEnd ?? null,
+    });
   }, [series]);
 
   if (series.length === 0 || baseSamples.length === 0) {
@@ -47,12 +51,24 @@ export function MultiAltitudeChart({
 
   const start = baseSamples[0]!.time.getTime();
   const end = baseSamples[baseSamples.length - 1]!.time.getTime();
-  const moon = baseSamples.map((sample) => `${xAt(sample.time.getTime(), start, end)},${yAt(sample.moonAltitude)}`).join(" ");
-  const labels = pickLabels(baseSamples);
-  const moonPeak = baseSamples.reduce(
-    (best, sample) => (sample.moonAltitude > best.moonAltitude ? sample : best),
-    baseSamples[0]!,
+  const moonChunks = moonAboveHorizonChunks(
+    baseSamples,
+    (timeMs) => xAt(timeMs, start, end),
+    yAt,
   );
+  const labels = pickLabels(baseSamples);
+  const up = baseSamples.filter((sample) => sample.moonAltitude >= 0);
+  const moonPeak =
+    up.length > 0 ? up.reduce((best, sample) => (sample.moonAltitude > best.moonAltitude ? sample : best), up[0]!) : null;
+  const moonTrack = series[0]?.track;
+  const moonEvents = [
+    { kind: "rise" as const, at: moonTrack?.moonRise ?? null },
+    { kind: "set" as const, at: moonTrack?.moonSet ?? null },
+  ].filter((event): event is { kind: "rise" | "set"; at: Date } => {
+    if (!event.at) return false;
+    const t = event.at.getTime();
+    return t >= start && t <= end;
+  });
 
   return (
     <Svg width="100%" height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
@@ -67,16 +83,34 @@ export function MultiAltitudeChart({
           strokeDasharray={altitude === IMAGEABLE_MIN_ALTITUDE_DEG ? "4 4" : undefined}
         />
       ))}
-      <Polyline points={moon} fill="none" stroke={c.moon} strokeWidth={1.4} opacity={0.85} />
-      <G
-        transform={`translate(${xAt(moonPeak.time.getTime(), start, end)} ${clampY(yAt(moonPeak.moonAltitude))})`}
-      >
-        <Circle r={8} fill={c.bgRaised} />
-        <Circle r={5.5} fill={c.moon} />
-        <Circle cx={2.6} r={4.4} fill={c.bgRaised} />
-      </G>
+      {moonEvents.map((event) => {
+        const x = xAt(event.at.getTime(), start, end);
+        return (
+          <G key={`${event.kind}-${event.at.toISOString()}`}>
+            <Line x1={x} x2={x} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke={c.moon} strokeWidth={1} strokeDasharray="3 4" opacity={0.7} />
+            <SvgText x={x} y={PAD.top + 9} fill={c.moon} fontSize="9" textAnchor="middle">
+              {event.kind === "rise" ? "↑" : "↓"}
+            </SvgText>
+          </G>
+        );
+      })}
+      {moonChunks.map((points, index) => (
+        <Polyline key={`moon-${index}`} points={points} fill="none" stroke={c.moon} strokeWidth={1.4} opacity={0.85} />
+      ))}
+      {moonPeak ? (
+        <G
+          transform={`translate(${xAt(moonPeak.time.getTime(), start, end)} ${clampY(yAt(moonPeak.moonAltitude))})`}
+        >
+          <Circle r={8} fill={c.bgRaised} />
+          <Circle r={5.5} fill={c.moon} />
+          <Circle cx={2.6} r={4.4} fill={c.bgRaised} />
+        </G>
+      ) : null}
       {series.map((item) => {
-        const samples = darkSamples(item.track.samples);
+        const samples = darkSamples(item.track.samples, {
+          start: item.track.solarNightStart,
+          end: item.track.solarNightEnd,
+        });
         if (samples.length < 2) return null;
         const fullPoints = samples
           .map((sample) => `${xAt(sample.time.getTime(), start, end)},${yAt(sample.targetAltitude)}`)
@@ -172,7 +206,16 @@ function inAnyInterval(timeMs: number, intervals: TimeInterval[]): boolean {
   return intervals.some((interval) => timeMs >= interval.start.getTime() && timeMs <= interval.end.getTime());
 }
 
-function darkSamples(samples: TrackSample[]): TrackSample[] {
+function darkSamples(samples: TrackSample[], night?: { start: Date | null; end: Date | null }): TrackSample[] {
+  if (night?.start && night.end) {
+    const start = night.start.getTime();
+    const end = night.end.getTime();
+    const dark = samples.filter((sample) => {
+      const t = sample.time.getTime();
+      return t >= start && t <= end;
+    });
+    return dark.length >= 2 ? dark : samples;
+  }
   const dark = samples.filter((sample) => sample.sunAltitude <= 0);
   return dark.length >= 2 ? dark : samples;
 }

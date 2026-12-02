@@ -42,7 +42,12 @@ import {
   suggestExposure,
   suggestedTotalHours,
   summarizeForecast,
+  HttpPanchangClient,
   UnconfiguredPanchangClient,
+  isMoonUp,
+  isWithinSolarNight,
+  mapEnginePayload,
+  solarNightBounds,
   zonedDateTimeToUtc,
   type Camera,
   type DeepSkyObject,
@@ -466,6 +471,7 @@ describe("night track and shortlist", () => {
       stepMinutes: IMAGEABLE_SAMPLE_MINUTES,
       band,
     });
+    expect(track.moonRise || track.moonSet).toBeTruthy();
     const geometric = 90 - Math.abs(HYDERABAD.latitude - M42.decDeg);
     expect(track.maxTargetAltitude).toBeGreaterThan(60);
     expect(track.maxTargetAltitude).toBeCloseTo(geometric, 0);
@@ -544,6 +550,49 @@ describe("weather and panchang", () => {
         timeZone: "Asia/Kolkata",
       }),
     ).rejects.toThrow(/not configured/);
+  });
+
+  it("maps engine payloads and solar/moon windows", () => {
+    const day = mapEnginePayload(
+      {
+        sunrise: "2026-11-12T06:30:00+05:30",
+        sunset: "2026-11-12T17:45:00+05:30",
+        moonrise: "2026-11-12T20:00:00+05:30",
+        moonset: "2026-11-13T08:00:00+05:30",
+        tithi: "Shukla Dwitiya",
+      },
+      "2026-11-12",
+    );
+    expect(day.tithi).toBe("Shukla Dwitiya");
+    const bounds = solarNightBounds(day);
+    expect(bounds).not.toBeNull();
+    expect(isWithinSolarNight(new Date("2026-11-12T21:00:00+05:30"), day)).toBe(true);
+    expect(isWithinSolarNight(new Date("2026-11-12T12:00:00+05:30"), day)).toBe(false);
+    expect(isMoonUp(new Date("2026-11-12T22:00:00+05:30"), day)).toBe(true);
+    expect(isMoonUp(new Date("2026-11-12T12:00:00+05:30"), day)).toBe(false);
+  });
+
+  it("fetches a day through HttpPanchangClient", async () => {
+    const client = new HttpPanchangClient({
+      baseUrl: "https://panchang.example/api",
+      apiKey: "secret",
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            sunrise: "2026-11-12T06:30:00Z",
+            sunset: "2026-11-12T17:45:00Z",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    });
+    const day = await client.getDay({
+      dateIso: "2026-11-12",
+      latitudeDeg: 17.385,
+      longitudeDeg: 78.4867,
+      timeZone: "Asia/Kolkata",
+    });
+    expect(day.sunrise).toContain("2026-11-12");
+    expect(day.sunset).toContain("2026-11-12");
   });
 });
 

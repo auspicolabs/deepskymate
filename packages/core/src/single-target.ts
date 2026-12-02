@@ -1,5 +1,6 @@
 import { buildNightTrack, type NightTrack, type TimeInterval } from "./altitude";
 import { takeHoursFromIntervals } from "./multi-target";
+import type { PanchangDay } from "./panchang";
 import { bandAdviceForObject, moonPlan, nightSuitableForBand, type BandAdvice } from "./planning";
 import { addDaysIso } from "./time";
 import type { DeepSkyObject, Site } from "./types";
@@ -66,6 +67,8 @@ export function planSingleTarget(input: {
   nightCount?: number;
   stepMinutes?: number;
   band?: BandAdvice;
+  /** Optional per-date Panchang; missing dates fall back to astronomy-engine night/moon gates. */
+  panchangForDate?: (dateIso: string) => PanchangDay | null | undefined;
 }): SingleTargetPlan {
   const band = input.band ?? bandAdviceForObject(input.object);
   const goalHours = Math.max(0, input.goalHours);
@@ -90,6 +93,7 @@ export function planSingleTarget(input: {
       dateIso,
       stepMinutes: input.stepMinutes,
       band,
+      panchang: input.panchangForDate?.(dateIso) ?? null,
     });
 
     const remaining = Math.max(0, goalHours - cumulative);

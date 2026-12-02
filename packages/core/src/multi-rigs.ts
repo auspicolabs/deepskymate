@@ -2,6 +2,7 @@ import { buildNightTrack, type NightTrack, type TimeInterval } from "./altitude"
 import { objectTitle } from "./catalogue";
 import { roundHours } from "./format";
 import { intervalHours, mergeIntervals, subtractIntervals, takeHoursFromIntervals } from "./multi-target";
+import type { PanchangDay } from "./panchang";
 import {
   bandAdviceForObject,
   bandAdviceFromFilter,
@@ -137,6 +138,7 @@ export function planMultiRigs(input: {
   dateIso: string;
   assignments: MultiRigAssignmentInput[];
   stepMinutes?: number;
+  panchang?: PanchangDay | null;
 }): MultiRigPlan {
   const capped = capAssignments(input.assignments);
   const built = capped.map((item) => {
@@ -148,6 +150,7 @@ export function planMultiRigs(input: {
       dateIso: input.dateIso,
       stepMinutes: input.stepMinutes,
       band: item.band,
+      panchang: input.panchang,
     });
     const fill = frameFillPercent(item.object.majorArcmin, item.field);
     return {

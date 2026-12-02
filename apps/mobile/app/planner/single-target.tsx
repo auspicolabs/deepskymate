@@ -126,8 +126,9 @@ export default function SingleTargetPlannerScreen() {
       startDateIso: planner.date,
       goalHours: effectiveGoal,
       band,
+      panchangForDate: (dateIso) => (dateIso === planner.date ? planner.panchang : null),
     });
-  }, [selected, planner.setupReady, planner.site, planner.date, effectiveGoal, band]);
+  }, [selected, planner.setupReady, planner.site, planner.date, planner.panchang, effectiveGoal, band]);
 
   const pickerItems = useMemo(() => {
     if (source.kind === "filtered") {

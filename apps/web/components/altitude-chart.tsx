@@ -6,6 +6,7 @@ import {
   IMAGEABLE_MIN_ALTITUDE_DEG,
   formatClock,
   formatImageableHours,
+  moonAboveHorizonChunks,
   objectTitle,
   type NightTrack,
 } from "@dss/core";
@@ -27,8 +28,27 @@ export function AltitudeChart({ compact = false }: { compact?: boolean }) {
   const end = samples[samples.length - 1]?.time.getTime() ?? 1;
 
   const target = samples.map((sample) => `${xAt(sample.time.getTime(), start, end)},${yAt(sample.targetAltitude)}`).join(" ");
-  const moon = samples.map((sample) => `${xAt(sample.time.getTime(), start, end)},${yAt(sample.moonAltitude)}`).join(" ");
+  const moonChunks = useMemo(
+    () =>
+      moonAboveHorizonChunks(
+        samples,
+        (timeMs) => xAt(timeMs, start, end),
+        yAt,
+      ),
+    [samples, start, end],
+  );
   const labels = pickLabels(samples);
+  const moonEvents = useMemo(() => {
+    if (!track) return [];
+    return [
+      { kind: "rise" as const, at: track.moonRise },
+      { kind: "set" as const, at: track.moonSet },
+    ].filter((event): event is { kind: "rise" | "set"; at: Date } => {
+      if (!event.at) return false;
+      const t = event.at.getTime();
+      return t >= start && t <= end;
+    });
+  }, [track, start, end]);
 
   const summary = !selected
     ? "Choose a target to plot altitude."
@@ -40,7 +60,7 @@ export function AltitudeChart({ compact = false }: { compact?: boolean }) {
             : `Imageable ${track.usableIntervals
                 .map((interval) => `${formatClock(interval.start, site.timezone)}–${formatClock(interval.end, site.timezone)}`)
                 .join(", ")} (${formatImageableHours(track.usableHours)}).`
-        } Moon is ${track.moonPhaseName.toLowerCase()}, ${Math.round(track.moonIlluminatedFraction * 100)}% lit.`;
+        } Moon is ${track.moonPhaseName.toLowerCase()}, ${Math.round(track.moonIlluminatedFraction * 100)}% lit.${moonEventSummary(track, site.timezone)}`;
 
   return (
     <Section index="08" title="Altitude" hideHeading={compact}>
@@ -71,7 +91,29 @@ export function AltitudeChart({ compact = false }: { compact?: boolean }) {
                 </text>
               </g>
             ))}
-            <polyline fill="none" stroke="var(--moon)" strokeWidth="1.5" points={moon} />
+            {moonEvents.map((event) => {
+              const x = xAt(event.at.getTime(), start, end);
+              return (
+                <g key={`${event.kind}-${event.at.toISOString()}`}>
+                  <line
+                    x1={x}
+                    x2={x}
+                    y1={PAD.top}
+                    y2={HEIGHT - PAD.bottom}
+                    stroke="var(--moon)"
+                    strokeWidth="1"
+                    strokeDasharray="3 4"
+                    opacity={0.7}
+                  />
+                  <text x={x} y={PAD.top + 10} fill="var(--moon)" fontSize="10" textAnchor="middle">
+                    {event.kind === "rise" ? "Moon↑" : "Moon↓"}
+                  </text>
+                </g>
+              );
+            })}
+            {moonChunks.map((points, index) => (
+              <polyline key={`moon-${index}`} fill="none" stroke="var(--moon)" strokeWidth="1.5" points={points} />
+            ))}
             <MoonMark samples={samples} start={start} end={end} />
             <polyline fill="none" stroke="var(--accent-text)" strokeWidth="2.2" points={target} />
             {labels.map((sample) => (
@@ -92,7 +134,7 @@ export function AltitudeChart({ compact = false }: { compact?: boolean }) {
               <span className="swatch"><i style={{ background: "var(--accent-text)" }} /> Target</span>
               <span className="swatch">
                 <MoonGlyph />
-                Moon
+                Moon (above horizon)
               </span>
               <span className="swatch"><i style={{ background: horizon }} /> Horizon</span>
               <span className="swatch"><i style={{ background: "var(--usable)", height: 10 }} /> Imageable (altitude, dark, Moon OK for this band)</span>
@@ -104,8 +146,24 @@ export function AltitudeChart({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function moonEventSummary(track: NightTrack, timeZone: string): string {
+  const parts: string[] = [];
+  if (track.moonRise) parts.push(`rises ${formatClock(track.moonRise, timeZone)}`);
+  if (track.moonSet) parts.push(`sets ${formatClock(track.moonSet, timeZone)}`);
+  return parts.length ? ` Moon ${parts.join(", ")}.` : "";
+}
+
 function darkSamples(track: NightTrack | null) {
   const samples = track?.samples ?? [];
+  if (track?.solarNightStart && track.solarNightEnd) {
+    const start = track.solarNightStart.getTime();
+    const end = track.solarNightEnd.getTime();
+    const dark = samples.filter((sample) => {
+      const t = sample.time.getTime();
+      return t >= start && t <= end;
+    });
+    return dark.length >= 2 ? dark : samples;
+  }
   const dark = samples.filter((sample) => sample.sunAltitude <= 0);
   return dark.length >= 2 ? dark : samples;
 }
@@ -131,9 +189,10 @@ function MoonMark({
   start: number;
   end: number;
 }) {
-  const first = samples[0];
+  const up = samples.filter((sample) => sample.moonAltitude >= 0);
+  const first = up[0];
   if (!first) return null;
-  const peak = samples.reduce((best, sample) => (sample.moonAltitude > best.moonAltitude ? sample : best), first);
+  const peak = up.reduce((best, sample) => (sample.moonAltitude > best.moonAltitude ? sample : best), first);
   const x = xAt(peak.time.getTime(), start, end);
   const y = Math.min(HEIGHT - PAD.bottom - 10, Math.max(PAD.top + 10, yAt(peak.moonAltitude)));
   return (

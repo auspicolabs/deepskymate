@@ -15,4 +15,4 @@ Apply [`migrations/20261121_mobile_accounts_lists.sql`](migrations/20261121_mobi
 
 Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env`. Do not commit service-role keys.
 
-The Panchang client in `@dss/core` (`PanchangClient`) remains a later seam for the owner’s engine.
+Panchang engine credentials live in `app_secrets` (see `migrations/20261202_panchang_secrets.sql`). Only the Next.js service role reads them; rotate the API key from `/admin/integrations` without shipping a new mobile build.

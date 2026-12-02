@@ -322,12 +322,22 @@ export function isImageableSample(input: {
   moonAltitudeDeg: number;
   illuminatedFraction: number;
   moonSeparationDeg: number | null;
+  /** When set (e.g. from Panchang sunset→sunrise), replaces the sun-altitude dark check. */
+  withinSolarNight?: boolean | null;
+  /** When set (e.g. from Panchang moonrise/moonset), replaces moonAltitudeDeg >= 0 for moon gating. */
+  moonUp?: boolean | null;
 }): boolean {
   if (input.targetAltitudeDeg < IMAGEABLE_MIN_ALTITUDE_DEG) return false;
-  if (input.sunAltitudeDeg > ASTRONOMICAL_SUN_ALTITUDE_DEG) return false;
+  if (input.withinSolarNight != null) {
+    if (!input.withinSolarNight) return false;
+  } else if (input.sunAltitudeDeg > ASTRONOMICAL_SUN_ALTITUDE_DEG) {
+    return false;
+  }
+  const moonAltitudeDeg =
+    input.moonUp == null ? input.moonAltitudeDeg : input.moonUp ? Math.max(input.moonAltitudeDeg, 0.1) : -1;
   return imagingOkWithMoon({
     band: input.band,
-    moonAltitudeDeg: input.moonAltitudeDeg,
+    moonAltitudeDeg,
     illuminatedFraction: input.illuminatedFraction,
     moonSeparationDeg: input.moonSeparationDeg,
   });

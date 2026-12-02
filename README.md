@@ -91,7 +91,12 @@ VizieR positions tagged `_RAJ2000` / `_DEJ2000` are computed by CDS and are not 
 
 ## Panchang
 
-`packages/core/src/panchang.ts` exports `PanchangClient` and `UnconfiguredPanchangClient`. The UI does not call the Panchang client. Tithi and nakshatra are not shown.
+The owner’s Panchang engine is called only from the Next.js server (`/api/panchang`). Web and mobile never receive the engine API key.
+
+- Configure base URL + API key in **Admin → Integrations** (`/admin/integrations`), gated by `ADMIN_DASHBOARD_TOKEN`.
+- Secrets are stored encrypted in Supabase `app_secrets` using `APP_SECRETS_MASTER_KEY` (or temporarily via server env `PANCHANG_BASE_URL` / `PANCHANG_API_KEY`).
+- Sunrise/sunset and moonrise/moonset feed night shading and imageable windows in altitude charts; tithi/nakshatra are not shown in the UI.
+- Apply `supabase/migrations/20261202_panchang_secrets.sql` and see `apps/web/.env.example`.
 
 ## Phase 2 — accounts
 

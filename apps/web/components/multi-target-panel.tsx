@@ -114,8 +114,9 @@ export function MultiTargetPanel() {
       objects: selectedObjects,
       site: planner.site,
       dateIso: planner.date,
+      panchang: planner.panchang,
     });
-  }, [planner.setupReady, planner.site, planner.date, selectedObjects]);
+  }, [planner.setupReady, planner.site, planner.date, planner.panchang, selectedObjects]);
 
   useEffect(() => {
     if (tracks.length === 0) return;

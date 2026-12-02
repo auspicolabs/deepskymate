@@ -4,6 +4,7 @@ import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from "react-nat
 import {
   IMAGEABLE_MIN_ALTITUDE_DEG,
   formatClock,
+  moonAboveHorizonChunks,
   type NightTrack,
   type TrackSample,
 } from "@dss/core";
@@ -25,16 +26,36 @@ export function AltitudeChart({
   timezone: string;
 }) {
   const c = colors(theme);
-  const samples = useMemo(() => darkSamples(track?.samples ?? []), [track]);
+  const samples = useMemo(
+    () =>
+      darkSamples(track?.samples ?? [], {
+        start: track?.solarNightStart ?? null,
+        end: track?.solarNightEnd ?? null,
+      }),
+    [track],
+  );
   if (!track || samples.length === 0) {
     return <View style={{ height: HEIGHT }} />;
   }
   const start = samples[0]!.time.getTime();
   const end = samples[samples.length - 1]!.time.getTime();
   const target = samples.map((sample) => `${xAt(sample.time.getTime(), start, end)},${yAt(sample.targetAltitude)}`).join(" ");
-  const moon = samples.map((sample) => `${xAt(sample.time.getTime(), start, end)},${yAt(sample.moonAltitude)}`).join(" ");
+  const moonChunks = moonAboveHorizonChunks(
+    samples,
+    (timeMs) => xAt(timeMs, start, end),
+    yAt,
+  );
   const labels = pickLabels(samples);
-  const moonPeak = samples.reduce((best, sample) => (sample.moonAltitude > best.moonAltitude ? sample : best), samples[0]!);
+  const up = samples.filter((sample) => sample.moonAltitude >= 0);
+  const moonPeak = up.length > 0 ? up.reduce((best, sample) => (sample.moonAltitude > best.moonAltitude ? sample : best), up[0]!) : null;
+  const moonEvents = [
+    { kind: "rise" as const, at: track.moonRise },
+    { kind: "set" as const, at: track.moonSet },
+  ].filter((event): event is { kind: "rise" | "set"; at: Date } => {
+    if (!event.at) return false;
+    const t = event.at.getTime();
+    return t >= start && t <= end;
+  });
 
   return (
     <Svg width="100%" height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
@@ -66,17 +87,32 @@ export function AltitudeChart({
           strokeDasharray={altitude === IMAGEABLE_MIN_ALTITUDE_DEG ? "4 4" : undefined}
         />
       ))}
-      <Polyline points={moon} fill="none" stroke={c.moon} strokeWidth={1.5} />
-      <G
-        transform={`translate(${xAt(moonPeak.time.getTime(), start, end)} ${Math.min(
-          HEIGHT - PAD.bottom - 10,
-          Math.max(PAD.top + 10, yAt(moonPeak.moonAltitude)),
-        )})`}
-      >
-        <Circle r={8} fill={c.bgRaised} />
-        <Circle r={5.5} fill={c.moon} />
-        <Circle cx={2.6} r={4.4} fill={c.bgRaised} />
-      </G>
+      {moonEvents.map((event) => {
+        const x = xAt(event.at.getTime(), start, end);
+        return (
+          <G key={`${event.kind}-${event.at.toISOString()}`}>
+            <Line x1={x} x2={x} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke={c.moon} strokeWidth={1} strokeDasharray="3 4" opacity={0.7} />
+            <SvgText x={x} y={PAD.top + 9} fill={c.moon} fontSize="9" textAnchor="middle">
+              {event.kind === "rise" ? "↑" : "↓"}
+            </SvgText>
+          </G>
+        );
+      })}
+      {moonChunks.map((points, index) => (
+        <Polyline key={`moon-${index}`} points={points} fill="none" stroke={c.moon} strokeWidth={1.5} />
+      ))}
+      {moonPeak ? (
+        <G
+          transform={`translate(${xAt(moonPeak.time.getTime(), start, end)} ${Math.min(
+            HEIGHT - PAD.bottom - 10,
+            Math.max(PAD.top + 10, yAt(moonPeak.moonAltitude)),
+          )})`}
+        >
+          <Circle r={8} fill={c.bgRaised} />
+          <Circle r={5.5} fill={c.moon} />
+          <Circle cx={2.6} r={4.4} fill={c.bgRaised} />
+        </G>
+      ) : null}
       <Polyline points={target} fill="none" stroke={c.accent} strokeWidth={2.2} />
       {labels.map((sample) => (
         <SvgText
@@ -94,7 +130,16 @@ export function AltitudeChart({
   );
 }
 
-function darkSamples(samples: TrackSample[]): TrackSample[] {
+function darkSamples(samples: TrackSample[], night?: { start: Date | null; end: Date | null }): TrackSample[] {
+  if (night?.start && night.end) {
+    const start = night.start.getTime();
+    const end = night.end.getTime();
+    const dark = samples.filter((sample) => {
+      const t = sample.time.getTime();
+      return t >= start && t <= end;
+    });
+    return dark.length >= 2 ? dark : samples;
+  }
   const dark = samples.filter((sample) => sample.sunAltitude <= 0);
   return dark.length >= 2 ? dark : samples;
 }

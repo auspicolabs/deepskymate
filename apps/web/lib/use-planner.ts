@@ -26,6 +26,7 @@ import {
   type DeepSkyObject,
   type ImagingFilter,
   type NightTrack,
+  type PanchangDay,
   type RankedTarget,
   type SamplingAdvice,
   type Site,
@@ -41,6 +42,7 @@ import {
   filters as seedFilters,
   telescopes as seedTelescopes,
 } from "@dss/data";
+import { fetchPanchangDay } from "./panchang";
 import { loadSession, resolveSite, saveSession, type GearRig, type ThemeName } from "./storage";
 
 function uniqueNonEmpty(ids: string[]): string[] {
@@ -116,6 +118,7 @@ export function usePlanner() {
   const [bortleLoading, setBortleLoading] = useState(false);
   const [includeExtendedCatalogue, setIncludeExtendedCatalogue] = useState(false);
   const [includeComponentObjects, setIncludeComponentObjects] = useState(false);
+  const [panchang, setPanchang] = useState<PanchangDay | null>(null);
   const hadStoredSite = useRef(false);
   const siteLocked = useRef(false);
   const bortleRequest = useRef(0);
@@ -259,6 +262,24 @@ export function usePlanner() {
   const locationReady = placeStatus === "gps" || placeStatus === "saved";
 
   useEffect(() => {
+    if (!hydrated || !locationReady || !date || !site.timezone) {
+      setPanchang(null);
+      return;
+    }
+    const controller = new AbortController();
+    void fetchPanchangDay({
+      latitude: site.latitude,
+      longitude: site.longitude,
+      timeZone: site.timezone,
+      dateIso: date,
+      signal: controller.signal,
+    }).then((day) => {
+      if (!controller.signal.aborted) setPanchang(day);
+    });
+    return () => controller.abort();
+  }, [hydrated, locationReady, site.latitude, site.longitude, site.timezone, date]);
+
+  useEffect(() => {
     if (!hydrated) return;
     saveSession({
       version: 6,
@@ -374,7 +395,10 @@ export function usePlanner() {
     listFilter === "custom"
       ? `${customListRanges.minFrameFillPercent}|${customListRanges.maxFrameFillPercent}|${customListRanges.minImageableHours}|${customListRanges.maxImageableHours}`
       : "off";
-  const shortlistKey = `${site.latitude}|${site.longitude}|${site.timezone}|${date}|${targetQuery.types.join(",")}|${targetQuery.catalogues.join(",")}|${targetQuery.maxMagnitude ?? ""}|${targetQuery.minSizeArcmin ?? ""}|${fieldKey}|${listFilter}|${customRangesKey}|${bortle}|${includeExtendedCatalogue ? "extended" : "core"}|${includeComponentObjects ? "components" : "hosts"}`;
+  const panchangKey = panchang
+    ? `${panchang.sunrise ?? ""}|${panchang.sunset ?? ""}|${panchang.moonrise ?? ""}|${panchang.moonset ?? ""}`
+    : "none";
+  const shortlistKey = `${site.latitude}|${site.longitude}|${site.timezone}|${date}|${targetQuery.types.join(",")}|${targetQuery.catalogues.join(",")}|${targetQuery.maxMagnitude ?? ""}|${targetQuery.minSizeArcmin ?? ""}|${fieldKey}|${listFilter}|${customRangesKey}|${bortle}|${includeExtendedCatalogue ? "extended" : "core"}|${includeComponentObjects ? "components" : "hosts"}|${panchangKey}`;
   const setupReady = locationReady && Boolean(date) && Boolean(telescope) && Boolean(camera);
   const shortlist = useMemo(() => {
     if (!setupReady || ranked?.key !== shortlistKey) return [];
@@ -396,14 +420,14 @@ export function usePlanner() {
       if (cancelled) return;
       setRanked({
         key: shortlistKey,
-        items: rankTargets(catalogue, site, date, 100, targetQuery, field, listFilter, bortle, customListRanges),
+        items: rankTargets(catalogue, site, date, 100, targetQuery, field, listFilter, bortle, customListRanges, panchang),
       });
     }, 16);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [hydrated, catalogue, site, date, shortlistKey, targetQuery, field, listFilter, bortle, customListRanges, setupReady]);
+  }, [hydrated, catalogue, site, date, shortlistKey, targetQuery, field, listFilter, bortle, customListRanges, setupReady, panchang]);
 
   function setCustomListRanges(next: CustomListRanges) {
     setCustomListRangesState(clampCustomListRanges(next));
@@ -428,8 +452,9 @@ export function usePlanner() {
       dateIso: date,
       stepMinutes: IMAGEABLE_SAMPLE_MINUTES,
       band: bandAdvice(selected.type),
+      panchang,
     });
-  }, [selected, site, date, setupReady]);
+  }, [selected, site, date, setupReady, panchang]);
 
   const results = useMemo(() => {
     if (!catalogue || query.trim().length < 1) return [];
@@ -863,6 +888,7 @@ export function usePlanner() {
     pointing,
     setPointing,
     track,
+    panchang,
     telescopes,
     cameraList,
     filterList,

@@ -1,23 +1,23 @@
-# DeepSkyMate â€” development efforts
+# DeepSkyMate Ã¢â‚¬â€ development efforts
 
 Auto-measured project stats. Refresh with `pnpm efforts:refresh`.
 
 <!-- efforts:measured:start -->
-_Last refreshed: 2026-11-28 (auto)_
+_Last refreshed: 2026-12-02 (auto)_
 
 ## Snapshot
 
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-11-26** | `6f8807c` — Fix gear picker TypeScript fields that broke the Vercel build. |
-| Calendar span | **15 days** (2026-11-12 → 2026-11-26) | First → latest commit date |
-| Days with commits | **8** | Unique `git log` dates |
-| Total commits on `main` | **32** | `git rev-list --count HEAD` |
-| Source files counted | **183** | `apps/` + `packages/` |
-| Current source LOC | **~43,069** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+62,142 / -5,528** (net ~**+56,614**) | `git log --numstat` |
-| Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
+| Latest commit (as of refresh) | **2026-11-28** | `e5a0990` — Restore star-mark favicons and cache-bust web icons. |
+| Calendar span | **17 days** (2026-11-12 → 2026-11-28) | First → latest commit date |
+| Days with commits | **9** | Unique `git log` dates |
+| Total commits on `main` | **33** | `git rev-list --count HEAD` |
+| Source files counted | **194** | `apps/` + `packages/` |
+| Current source LOC | **~44,408** | Line count under `apps/` + `packages/` |
+| Git churn (all history) | **+62,363 / -5,556** (net ~**+56,807**) | `git log --numstat` |
+| Cursor agent transcripts (local) | **0** chats under this project | Agent transcript folder |
 
 ---
 
@@ -33,42 +33,43 @@ _Last refreshed: 2026-11-28 (auto)_
 | 2026-11-23 | 1 |
 | 2026-11-24 | 4 |
 | 2026-11-26 | 4 |
+| 2026-11-28 | 1 |
 
 ### Authors
 
 | Author | Commits |
 |--------|--------:|
 | Cursor Agent | 31 |
-| itsardnepu | 15 |
+| itsardnepu | 16 |
 | evzipmarketing | 13 |
 
 ---
 
-## Lines of code (measured 2026-11-28)
+## Lines of code (measured 2026-12-02)
 
 | Area | Approx. lines |
 |------|-------------:|
-| `apps/web` | 17,750 |
-| `apps/mobile` | 14,562 |
-| `packages/core` | 6,847 |
+| `apps/web` | 18,642 |
+| `apps/mobile` | 14,695 |
+| `packages/core` | 7,161 |
 | `packages/data` | 3,910 |
-| **Total** | **~43,069** |
+| **Total** | **~44,408** |
 
 | Extension | Approx. lines |
 |-----------|-------------:|
-| `.tsx` | 23,509 |
-| `.ts` | 14,479 |
+| `.tsx` | 24,014 |
+| `.ts` | 15,310 |
 | `.css` | 4,699 |
-| `.json` | 228 |
+| `.json` | 231 |
 | `.md` | 110 |
 | `.js` | 44 |
 
 | Tests | Value |
 |-------|------:|
 | `packages/core/test` files | 9 |
-| Test LOC (approx.) | ~2,088 |
+| Test LOC (approx.) | ~2,137 |
 
-**Heuristic effort:** ~48–96 hours (8 active days × 6–12 h).
+**Heuristic effort:** ~54–108 hours (9 active days × 6–12 h).
 <!-- efforts:measured:end -->
 
 ---
