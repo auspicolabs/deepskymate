@@ -1,16 +1,28 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+function publicSupabaseUrl(): string {
+  return process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+}
 
-export const supabaseBrowserConfigured = Boolean(url && anon);
+function publicSupabaseAnonKey(): string {
+  return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+}
+
+export function isSupabaseBrowserConfigured(): boolean {
+  return Boolean(publicSupabaseUrl() && publicSupabaseAnonKey());
+}
+
+/** @deprecated Prefer isSupabaseBrowserConfigured() so env is read at call time. */
+export const supabaseBrowserConfigured = isSupabaseBrowserConfigured();
 
 let client: SupabaseClient | null | undefined;
 
 /** Browser anon client. Null when public env is incomplete. */
 export function getBrowserSupabase(): SupabaseClient | null {
   if (client !== undefined) return client;
-  if (!supabaseBrowserConfigured) {
+  const url = publicSupabaseUrl();
+  const anon = publicSupabaseAnonKey();
+  if (!url || !anon) {
     client = null;
     return client;
   }

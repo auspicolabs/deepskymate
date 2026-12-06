@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { clearAccountLocalData } from "@/lib/storage";
-import { getBrowserSupabase, supabaseBrowserConfigured } from "@/lib/supabase-browser";
+import { getBrowserSupabase, isSupabaseBrowserConfigured } from "@/lib/supabase-browser";
 
 type AuthContextValue = {
   configured: boolean;
@@ -20,8 +20,9 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const configured = isSupabaseBrowserConfigured();
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(supabaseBrowserConfigured);
+  const [loading, setLoading] = useState(configured);
 
   useEffect(() => {
     const supabase = getBrowserSupabase();
@@ -41,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      configured: supabaseBrowserConfigured,
+      configured,
       session,
       user: session?.user ?? null,
       loading,
@@ -107,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut();
       },
     }),
-    [session, loading],
+    [configured, session, loading],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
