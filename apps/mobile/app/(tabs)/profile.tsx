@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { HubRow } from "@/components/hub-row";
@@ -19,6 +19,9 @@ export default function ProfileScreen() {
   const c = colors(planner.theme);
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [email, setEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [accountOpen, setAccountOpen] = useState(true);
@@ -26,14 +29,19 @@ export default function ProfileScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     void loadProfile().then((next) => {
       setProfile(next);
       setLoaded(true);
-      if (next.username.trim() || next.phone.trim()) setAccountOpen(false);
     });
   }, []);
+
+  useEffect(() => {
+    // Keep Account expanded until signed in so the OTP controls stay visible.
+    if (!auth.user) setAccountOpen(true);
+  }, [auth.user]);
 
   function updateProfile(patch: Partial<LocalProfile>) {
     setProfile((current) => {
@@ -51,6 +59,32 @@ export default function ProfileScreen() {
     return `${name} · ${mail} · ${phone}`;
   }, [profile.username, profile.phone, accountEmail]);
 
+  async function sendOtp() {
+    setAuthBusy(true);
+    const result = await auth.signInWithEmail(email);
+    setAuthBusy(false);
+    if (result.error) {
+      setMessage(result.error);
+      return;
+    }
+    setOtpSent(true);
+    setOtpCode("");
+    setMessage("Enter the 6-digit code from your email.");
+  }
+
+  async function verifyOtp() {
+    setAuthBusy(true);
+    const result = await auth.verifyEmailOtp(email, otpCode);
+    setAuthBusy(false);
+    if (result.error) {
+      setMessage(result.error);
+      return;
+    }
+    setOtpSent(false);
+    setOtpCode("");
+    setMessage("Signed in.");
+  }
+
   async function changePassword() {
     if (newPassword !== confirmPassword) {
       setMessage("New password and confirmation do not match.");
@@ -66,6 +100,36 @@ export default function ProfileScreen() {
     setNewPassword("");
     setConfirmPassword("");
     setMessage("Password updated.");
+  }
+
+  function confirmDeleteAccount() {
+    Alert.alert(
+      "Delete account?",
+      "This permanently removes your cloud account, lists, and synced data. Local gear preferences stay on this device.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            void (async () => {
+              setDeleteBusy(true);
+              const result = await auth.deleteAccount();
+              setDeleteBusy(false);
+              if (result.error) {
+                setMessage(result.error);
+                return;
+              }
+              setProfile({ ...EMPTY_PROFILE });
+              setEmail("");
+              setOtpSent(false);
+              setOtpCode("");
+              setMessage("Account deleted.");
+            })();
+          },
+        },
+      ],
+    );
   }
 
   return (
@@ -155,17 +219,43 @@ export default function ProfileScreen() {
                   Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to enable sign-in and cloud sync.
                 </Text>
               ) : auth.user ? (
-                <GhostButton theme={planner.theme} title="Sign out" onPress={() => void auth.signOut()} />
+                <View style={{ gap: 10 }}>
+                  <GhostButton theme={planner.theme} title="Sign out" onPress={() => void auth.signOut()} />
+                  <GhostButton
+                    theme={planner.theme}
+                    title={deleteBusy ? "Deleting…" : "Delete account"}
+                    onPress={confirmDeleteAccount}
+                  />
+                </View>
               ) : (
-                <PrimaryButton
-                  theme={planner.theme}
-                  title="Send magic link"
-                  onPress={() => {
-                    void auth.signInWithEmail(email).then((result) => {
-                      setMessage(result.error ?? "Check your email for a sign-in link.");
-                    });
-                  }}
-                />
+                <View style={{ gap: 10 }}>
+                  <PrimaryButton
+                    theme={planner.theme}
+                    title={authBusy ? "Sending…" : otpSent ? "Resend code" : "Send sign-in code"}
+                    disabled={authBusy || !email.trim()}
+                    onPress={() => void sendOtp()}
+                  />
+                  {otpSent ? (
+                    <>
+                      <Field
+                        theme={planner.theme}
+                        label="6-digit code"
+                        value={otpCode}
+                        onChangeText={(value) => setOtpCode(value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="123456"
+                        keyboardType="numeric"
+                        textContentType="none"
+                        autoFocus
+                      />
+                      <PrimaryButton
+                        theme={planner.theme}
+                        title={authBusy ? "Verifying…" : "Verify and sign in"}
+                        disabled={authBusy || otpCode.replace(/\D/g, "").length !== 6}
+                        onPress={() => void verifyOtp()}
+                      />
+                    </>
+                  ) : null}
+                </View>
               )}
 
               <View style={{ gap: 10, paddingTop: 4, borderTopWidth: 1, borderTopColor: c.line }}>

@@ -31,6 +31,15 @@ Do not commit service-role keys. See `apps/web/.env.example` for billing/Sentry 
 
 Panchang credentials live in `app_secrets` (encrypted with `APP_SECRETS_MASTER_KEY`). Only the Next.js service role reads them; rotate from `/admin/integrations`.
 
-## Auth note
+## Auth — Email OTP (Phase 2)
 
-Configure **Email OTP** (6-digit) in Auth → Providers → Email for the pre-store platform plan. Magic-link-only is not the primary flow.
+DeepSkyMate signs in with a **6-digit email code** (`signInWithOtp` + `verifyOtp`), not a magic-link click as the primary UX.
+
+In the Supabase dashboard:
+
+1. **Authentication → Providers → Email** — enable Email.
+2. **Authentication → Email Templates → Magic Link** (or OTP template) — body must include `{{ .Token }}` so the message shows the 6-digit code. Subject can be `Your DeepSkyMate sign-in code`.
+3. **URL configuration** — Site URL = production web origin (`https://web-two-amber-94.vercel.app` or your custom domain). Add the same origin under Redirect URLs.
+4. Optional: lower email rate limits only after spam protection is in place.
+
+Account deletion: `POST /api/account/delete` with `Authorization: Bearer <access_token>` (service role deletes the Auth user; FKs cascade).

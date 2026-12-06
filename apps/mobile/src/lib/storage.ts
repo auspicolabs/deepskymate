@@ -320,6 +320,11 @@ export async function saveProfile(profile: LocalProfile): Promise<void> {
   await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
 }
 
+/** Clears account-tied local data after remote account deletion. Keeps gear/session preferences. */
+export async function clearAccountLocalData(): Promise<void> {
+  await AsyncStorage.multiRemove([PROFILE_KEY, LISTS_KEY, IMAGING_PLANS_KEY, PENDING_PLAN_KEY]);
+}
+
 export async function cacheWeather(key: string, payload: unknown): Promise<void> {
   await AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ key, at: Date.now(), payload }));
 }

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { getApiBase } from "@/lib/api";
+import { clearAccountLocalData } from "@/lib/storage";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 type AuthContextValue = {
@@ -8,7 +10,9 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   signInWithEmail: (email: string) => Promise<{ error: string | null }>;
+  verifyEmailOtp: (email: string, token: string) => Promise<{ error: string | null }>;
   updatePassword: (password: string) => Promise<{ error: string | null }>;
+  deleteAccount: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 };
 
@@ -41,9 +45,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       signInWithEmail: async (email) => {
         if (!supabase) return { error: "Supabase is not configured." };
+        const trimmed = email.trim();
+        if (!trimmed.includes("@")) return { error: "Enter a valid email address." };
         const { error } = await supabase.auth.signInWithOtp({
-          email: email.trim(),
+          email: trimmed,
           options: { shouldCreateUser: true },
+        });
+        return { error: error?.message ?? null };
+      },
+      verifyEmailOtp: async (email, token) => {
+        if (!supabase) return { error: "Supabase is not configured." };
+        const trimmedEmail = email.trim();
+        const code = token.replace(/\D/g, "").slice(0, 6);
+        if (code.length !== 6) return { error: "Enter the 6-digit code from your email." };
+        const { error } = await supabase.auth.verifyOtp({
+          email: trimmedEmail,
+          token: code,
+          type: "email",
         });
         return { error: error?.message ?? null };
       },
@@ -54,6 +72,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (trimmed.length < 8) return { error: "Use at least 8 characters." };
         const { error } = await supabase.auth.updateUser({ password: trimmed });
         return { error: error?.message ?? null };
+      },
+      deleteAccount: async () => {
+        if (!supabase) return { error: "Supabase is not configured." };
+        if (!session?.access_token) return { error: "Sign in before deleting your account." };
+        try {
+          const response = await fetch(`${getApiBase()}/api/account/delete`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+              "Content-Type": "application/json",
+            },
+          });
+          if (!response.ok) {
+            const body = (await response.json().catch(() => null)) as { error?: string } | null;
+            return { error: body?.error ?? `Delete failed (${response.status}).` };
+          }
+        } catch {
+          return { error: "Could not reach the server to delete your account." };
+        }
+        await clearAccountLocalData();
+        await supabase.auth.signOut();
+        return { error: null };
       },
       signOut: async () => {
         if (!supabase) return;

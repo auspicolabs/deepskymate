@@ -83,6 +83,15 @@ export function saveProfile(profile: LocalProfile): void {
   window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
 }
 
+/** Clears account-tied local data after remote account deletion. Keeps gear/session preferences. */
+export function clearAccountLocalData(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(PROFILE_KEY);
+  window.localStorage.removeItem("dss-planner.lists.v1");
+  window.localStorage.removeItem("dss-planner.imaging-plans.v1");
+  window.sessionStorage.removeItem("dss-planner.open-plan.v1");
+}
+
 const FILTER_KINDS = new Set<FilterKind>([
   "broadband",
   "uv_ir_cut",

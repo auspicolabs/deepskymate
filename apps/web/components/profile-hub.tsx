@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "./auth-context";
 import { EquipmentPanel } from "./equipment-panel";
 import { ImagingPlansPanel } from "./imaging-plans-panel";
 import { LegalPage, legalTitle, type LegalPageId } from "./legal-pages";
@@ -27,6 +28,7 @@ type ProfileSection =
 
 export function ProfileHubPage() {
   const planner = usePlannerState();
+  const auth = useAuth();
   const [section, setSection] = useState<ProfileSection>("home");
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
@@ -35,13 +37,33 @@ export function ProfileHubPage() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     const next = loadProfile();
     setProfile(next);
     setLoaded(true);
-    if (next.username.trim() || next.email.trim() || next.phone.trim()) setAccountOpen(false);
   }, []);
+
+  useEffect(() => {
+    const mail = auth.user?.email?.trim();
+    if (!mail) return;
+    setProfile((current) => {
+      if (current.email === mail) return current;
+      const next = { ...current, email: mail };
+      saveProfile(next);
+      return next;
+    });
+  }, [auth.user?.email]);
+
+  useEffect(() => {
+    // Keep Account expanded until signed in so the OTP controls stay visible.
+    if (!auth.user) setAccountOpen(true);
+  }, [auth.user]);
 
   function updateProfile(patch: Partial<LocalProfile>) {
     setProfile((current) => {
@@ -51,14 +73,41 @@ export function ProfileHubPage() {
     });
   }
 
+  const accountEmail = auth.user?.email ?? profile.email;
   const accountSummary = useMemo(() => {
     const name = profile.username.trim() || "Account";
-    const mail = profile.email.trim() || "No email";
+    const mail = accountEmail.trim() || "No email";
     const phone = profile.phone.trim() || "No phone";
     return `${name} · ${mail} · ${phone}`;
-  }, [profile.username, profile.email, profile.phone]);
+  }, [profile.username, accountEmail, profile.phone]);
 
-  function submitPasswordChange() {
+  async function sendOtp() {
+    setAuthBusy(true);
+    const result = await auth.signInWithEmail(profile.email);
+    setAuthBusy(false);
+    if (result.error) {
+      setMessage(result.error);
+      return;
+    }
+    setOtpSent(true);
+    setOtpCode("");
+    setMessage("Enter the 6-digit code from your email.");
+  }
+
+  async function verifyOtp() {
+    setAuthBusy(true);
+    const result = await auth.verifyEmailOtp(profile.email, otpCode);
+    setAuthBusy(false);
+    if (result.error) {
+      setMessage(result.error);
+      return;
+    }
+    setOtpSent(false);
+    setOtpCode("");
+    setMessage("Signed in.");
+  }
+
+  async function submitPasswordChange() {
     if (!newPassword || !confirmPassword) {
       setMessage("Enter and confirm a new password.");
       return;
@@ -67,13 +116,37 @@ export function ProfileHubPage() {
       setMessage("New password and confirmation do not match.");
       return;
     }
-    if (newPassword.trim().length < 8) {
-      setMessage("Use at least 8 characters.");
+    setPasswordBusy(true);
+    const result = await auth.updatePassword(newPassword);
+    setPasswordBusy(false);
+    if (result.error) {
+      setMessage(result.error);
       return;
     }
     setNewPassword("");
     setConfirmPassword("");
-    setMessage("Password change will work once account sign-in is enabled on web.");
+    setMessage("Password updated.");
+  }
+
+  async function deleteAccount() {
+    if (
+      !window.confirm(
+        "Delete your account permanently? Cloud lists and synced data are removed. Local gear preferences stay in this browser.",
+      )
+    ) {
+      return;
+    }
+    setDeleteBusy(true);
+    const result = await auth.deleteAccount();
+    setDeleteBusy(false);
+    if (result.error) {
+      setMessage(result.error);
+      return;
+    }
+    setProfile({ ...EMPTY_PROFILE });
+    setOtpSent(false);
+    setOtpCode("");
+    setMessage("Account deleted.");
   }
 
   if (section === "equipment") {
@@ -274,10 +347,11 @@ export function ProfileHubPage() {
                 <label className="field">
                   Email
                   <input
-                    value={profile.email}
+                    value={accountEmail}
                     placeholder="you@example.com"
                     type="email"
                     autoComplete="email"
+                    readOnly={Boolean(auth.user)}
                     onChange={(event) => updateProfile({ email: event.target.value })}
                   />
                 </label>
@@ -293,6 +367,54 @@ export function ProfileHubPage() {
                 </label>
               </div>
             </div>
+
+            {!auth.configured ? (
+              <p className="note" style={{ margin: 0 }}>
+                Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable sign-in.
+              </p>
+            ) : auth.user ? (
+              <div className="profile-auth-actions" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <button type="button" className="ghost" onClick={() => void auth.signOut()}>
+                  Sign out
+                </button>
+                <button type="button" className="ghost" disabled={deleteBusy} onClick={() => void deleteAccount()}>
+                  {deleteBusy ? "Deleting…" : "Delete account"}
+                </button>
+              </div>
+            ) : (
+              <div className="profile-auth-actions" style={{ display: "grid", gap: 10 }}>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={authBusy || !profile.email.trim()}
+                  onClick={() => void sendOtp()}
+                >
+                  {authBusy ? "Sending…" : otpSent ? "Resend code" : "Send sign-in code"}
+                </button>
+                {otpSent ? (
+                  <>
+                    <label className="field">
+                      6-digit code
+                      <input
+                        value={otpCode}
+                        placeholder="123456"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={authBusy || otpCode.replace(/\D/g, "").length !== 6}
+                      onClick={() => void verifyOtp()}
+                    >
+                      {authBusy ? "Verifying…" : "Verify and sign in"}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            )}
 
             <div className="profile-password">
               <button
@@ -330,13 +452,19 @@ export function ProfileHubPage() {
                       onChange={(event) => setConfirmPassword(event.target.value)}
                     />
                   </label>
-                  <button type="button" className="primary" onClick={submitPasswordChange}>
-                    Update password
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={passwordBusy || !newPassword || !confirmPassword}
+                    onClick={() => void submitPasswordChange()}
+                  >
+                    {passwordBusy ? "Updating…" : "Update password"}
                   </button>
-                  <p className="note" style={{ margin: 0 }}>
-                    Account sign-in and cloud sync will land with the next Profile pass. Details stay on this device for
-                    now.
-                  </p>
+                  {!auth.user ? (
+                    <p className="note" style={{ margin: 0 }}>
+                      Sign in first to change your account password.
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </div>
