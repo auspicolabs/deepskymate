@@ -150,7 +150,7 @@ $($extRows -join "`n")
 **Heuristic effort:** ~$hoursLow–$hoursHigh hours ($activeDayCount active days × 6–12 h).
 "@
 
-$existing = Get-Content -LiteralPath $effortsPath -Raw
+$existing = Get-Content -LiteralPath $effortsPath -Raw -Encoding UTF8
 $start = "<!-- efforts:measured:start -->"
 $end = "<!-- efforts:measured:end -->"
 if ($existing -notmatch [regex]::Escape($start) -or $existing -notmatch [regex]::Escape($end)) {

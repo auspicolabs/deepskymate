@@ -3,21 +3,21 @@
 Auto-measured project stats. Refresh with `pnpm efforts:refresh`.
 
 <!-- efforts:measured:start -->
-_Last refreshed: 2026-12-02 (auto)_
+_Last refreshed: 2026-12-06 (auto)_
 
 ## Snapshot
 
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-11-28** | `e5a0990` — Restore star-mark favicons and cache-bust web icons. |
-| Calendar span | **17 days** (2026-11-12 → 2026-11-28) | First → latest commit date |
-| Days with commits | **9** | Unique `git log` dates |
-| Total commits on `main` | **33** | `git rev-list --count HEAD` |
+| Latest commit (as of refresh) | **2026-12-02** | `118201f` — Add Panchang proxy and fix moon rise/set altitude charts. |
+| Calendar span | **21 days** (2026-11-12 → 2026-12-02) | First → latest commit date |
+| Days with commits | **10** | Unique `git log` dates |
+| Total commits on `main` | **34** | `git rev-list --count HEAD` |
 | Source files counted | **194** | `apps/` + `packages/` |
 | Current source LOC | **~44,408** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+62,363 / -5,556** (net ~**+56,807**) | `git log --numstat` |
-| Cursor agent transcripts (local) | **0** chats under this project | Agent transcript folder |
+| Git churn (all history) | **+64,137 / -5,695** (net ~**+58,442**) | `git log --numstat` |
+| Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
 
@@ -34,18 +34,19 @@ _Last refreshed: 2026-12-02 (auto)_
 | 2026-11-24 | 4 |
 | 2026-11-26 | 4 |
 | 2026-11-28 | 1 |
+| 2026-12-02 | 1 |
 
 ### Authors
 
 | Author | Commits |
 |--------|--------:|
 | Cursor Agent | 31 |
-| itsardnepu | 16 |
+| itsardnepu | 17 |
 | evzipmarketing | 13 |
 
 ---
 
-## Lines of code (measured 2026-12-02)
+## Lines of code (measured 2026-12-06)
 
 | Area | Approx. lines |
 |------|-------------:|
@@ -69,7 +70,7 @@ _Last refreshed: 2026-12-02 (auto)_
 | `packages/core/test` files | 9 |
 | Test LOC (approx.) | ~2,137 |
 
-**Heuristic effort:** ~54–108 hours (9 active days × 6–12 h).
+**Heuristic effort:** ~60–120 hours (10 active days × 6–12 h).
 <!-- efforts:measured:end -->
 
 ---
