@@ -10,13 +10,13 @@ _Last refreshed: 2026-12-06 (auto)_
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-12-06** | `c84cfd4` — Ship Phase 0 hosted foundation schema and env examples. |
+| Latest commit (as of refresh) | **2026-12-06** | `558c87e` — Redesign Profile around password sign-in and OTP signup. |
 | Calendar span | **25 days** (2026-11-12 → 2026-12-06) | First → latest commit date |
 | Days with commits | **11** | Unique `git log` dates |
-| Total commits on `main` | **36** | `git rev-list --count HEAD` |
-| Source files counted | **201** | `apps/` + `packages/` |
-| Current source LOC | **~44,906** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+64,758 / -5,739** (net ~**+59,019**) | `git log --numstat` |
+| Total commits on `main` | **41** | `git rev-list --count HEAD` |
+| Source files counted | **202** | `apps/` + `packages/` |
+| Current source LOC | **~45,772** | Line count under `apps/` + `packages/` |
+| Git churn (all history) | **+66,222 / -6,365** (net ~**+59,857**) | `git log --numstat` |
 | Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
@@ -35,7 +35,7 @@ _Last refreshed: 2026-12-06 (auto)_
 | 2026-11-26 | 4 |
 | 2026-11-28 | 1 |
 | 2026-12-02 | 1 |
-| 2026-12-06 | 2 |
+| 2026-12-06 | 7 |
 
 ### Authors
 
@@ -44,7 +44,7 @@ _Last refreshed: 2026-12-06 (auto)_
 | Cursor Agent | 31 |
 | itsardnepu | 17 |
 | evzipmarketing | 13 |
-| Auspico Labs | 2 |
+| Auspico Labs | 7 |
 
 ---
 
@@ -52,17 +52,17 @@ _Last refreshed: 2026-12-06 (auto)_
 
 | Area | Approx. lines |
 |------|-------------:|
-| `apps/web` | 19,005 |
-| `apps/mobile` | 14,830 |
+| `apps/web` | 19,519 |
+| `apps/mobile` | 15,182 |
 | `packages/core` | 7,161 |
 | `packages/data` | 3,910 |
-| **Total** | **~44,906** |
+| **Total** | **~45,772** |
 
 | Extension | Approx. lines |
 |-----------|-------------:|
-| `.tsx` | 24,395 |
-| `.ts` | 15,388 |
-| `.css` | 4,699 |
+| `.tsx` | 25,202 |
+| `.ts` | 15,402 |
+| `.css` | 4,744 |
 | `.json` | 270 |
 | `.md` | 110 |
 | `.js` | 44 |

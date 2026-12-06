@@ -1,27 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { loadProfile, saveProfile } from "@/lib/storage";
 import { useAuth } from "./auth-context";
 
 type Mode = "signin" | "signup" | "otp";
+type FieldErrors = { email?: string; username?: string };
+
+function persistUsername(username: string) {
+  const name = username.trim().replace(/\s+/g, "");
+  if (!name) return;
+  const current = loadProfile();
+  saveProfile({ ...current, username: name });
+}
 
 export function AuthModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const auth = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     if (!open) return;
     setMode("signin");
+    setUsername("");
     setPassword("");
     setConfirm("");
     setOtp("");
     setMessage(null);
+    setFieldErrors({});
   }, [open]);
 
   useEffect(() => {
@@ -37,6 +50,7 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
 
   async function submitSignIn() {
     setBusy(true);
+    setFieldErrors({});
     const result = await auth.signInWithPassword(email, password);
     setBusy(false);
     if (result.error) {
@@ -48,20 +62,25 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
 
   async function submitSignUp() {
     if (password !== confirm) {
+      setFieldErrors({});
       setMessage("Password and confirmation do not match.");
       return;
     }
     setBusy(true);
-    const result = await auth.signUpWithPassword(email, password);
+    setMessage(null);
+    setFieldErrors({});
+    const result = await auth.signUpWithPassword(email, password, username);
     setBusy(false);
     if (result.error) {
-      setMessage(result.error);
+      setFieldErrors(result.fieldErrors ?? {});
+      setMessage(result.fieldErrors?.email || result.fieldErrors?.username ? null : result.error);
       return;
     }
+    persistUsername(username);
     if (result.needsOtp) {
       setMode("otp");
       setOtp("");
-      setMessage("Check your email for a 6-digit activation code.");
+      setMessage("Check your email for the activation code.");
       return;
     }
     onClose();
@@ -75,7 +94,15 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
       setMessage(result.error);
       return;
     }
+    persistUsername(username);
     onClose();
+  }
+
+  async function resendOtp() {
+    setBusy(true);
+    const result = await auth.resendSignupOtp(email);
+    setBusy(false);
+    setMessage(result.error ?? "A new code was sent. Check your inbox and spam folder.");
   }
 
   return (
@@ -105,34 +132,58 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
           ) : mode === "otp" ? (
             <>
               <p className="note" style={{ margin: 0 }}>
-                We sent a code to <strong>{email}</strong>. Enter it below. Your Confirm signup email template must
-                include <code>{"{{ .Token }}"}</code>.
+                We sent a code to <strong>{email}</strong>. Enter it below (check spam if needed).
               </p>
               <label className="field">
-                6-digit code
+                Activation code
                 <input
                   value={otp}
-                  placeholder="123456"
+                  placeholder="12345678"
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   autoFocus
-                  onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                  onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 10))}
                 />
               </label>
             </>
           ) : (
             <>
-              <label className="field">
-                Email
+              <label className={`field${mode === "signup" && fieldErrors.email ? " has-error" : ""}`}>
+                {mode === "signup" ? "Email" : "Email or username"}
                 <input
-                  type="email"
+                  type={mode === "signup" ? "email" : "text"}
                   value={email}
-                  placeholder="you@example.com"
-                  autoComplete="email"
+                  placeholder={mode === "signup" ? "you@example.com" : "you@example.com or username"}
+                  autoCapitalize="none"
+                  autoComplete={mode === "signup" ? "email" : "username"}
                   autoFocus
-                  onChange={(event) => setEmail(event.target.value)}
+                  aria-invalid={Boolean(mode === "signup" && fieldErrors.email)}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                  }}
                 />
+                {mode === "signup" && fieldErrors.email ? (
+                  <p className="field-error">{fieldErrors.email}</p>
+                ) : null}
               </label>
+              {mode === "signup" ? (
+                <label className={`field${fieldErrors.username ? " has-error" : ""}`}>
+                  Username
+                  <input
+                    value={username}
+                    placeholder="deepskyimager"
+                    autoCapitalize="none"
+                    autoComplete="username"
+                    aria-invalid={Boolean(fieldErrors.username)}
+                    onChange={(event) => {
+                      setUsername(event.target.value.replace(/\s+/g, ""));
+                      if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                    }}
+                  />
+                  {fieldErrors.username ? <p className="field-error">{fieldErrors.username}</p> : null}
+                </label>
+              ) : null}
               <label className="field">
                 Password
                 <input
@@ -161,16 +212,37 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
         </div>
         <div className="equipment-dialog-foot" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           {mode === "signin" ? (
-            <button type="button" className="ghost" onClick={() => { setMode("signup"); setMessage(null); }}>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                setMode("signup");
+                setMessage(null);
+                setFieldErrors({});
+              }}
+            >
               Create account
             </button>
           ) : mode === "signup" ? (
-            <button type="button" className="ghost" onClick={() => { setMode("signin"); setMessage(null); }}>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                setMode("signin");
+                setMessage(null);
+                setFieldErrors({});
+              }}
+            >
               Have an account? Sign in
             </button>
           ) : (
-            <button type="button" className="ghost" onClick={() => { setMode("signup"); setMessage(null); }}>
-              Back
+            <button
+              type="button"
+              className="ghost"
+              disabled={busy}
+              onClick={() => void resendOtp()}
+            >
+              Resend code
             </button>
           )}
           {mode === "signin" ? (
@@ -186,20 +258,33 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
             <button
               type="button"
               className="primary"
-              disabled={busy || !email.trim() || !password || !confirm}
+              disabled={busy || !email.trim() || username.trim().length < 2 || !password || !confirm}
               onClick={() => void submitSignUp()}
             >
               {busy ? "Creating…" : "Sign up"}
             </button>
           ) : (
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || otp.replace(/\D/g, "").length !== 6}
-              onClick={() => void submitOtp()}
-            >
-              {busy ? "Verifying…" : "Activate"}
-            </button>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  setMode("signup");
+                  setMessage(null);
+                  setFieldErrors({});
+                }}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={busy || otp.replace(/\D/g, "").length < 6}
+                onClick={() => void submitOtp()}
+              >
+                {busy ? "Verifying…" : "Activate"}
+              </button>
+            </div>
           )}
         </div>
       </div>

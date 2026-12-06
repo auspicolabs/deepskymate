@@ -33,31 +33,47 @@ export function ProfileHubPage() {
   const [section, setSection] = useState<ProfileSection>("home");
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [accountOpen, setAccountOpen] = useState(true);
-  const [passwordOpen, setPasswordOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [phoneDraft, setPhoneDraft] = useState("");
+  const [phoneBusy, setPhoneBusy] = useState(false);
 
   useEffect(() => {
     const next = loadProfile();
     setProfile(next);
-    setLoaded(true);
+    setPhoneDraft(next.phone);
   }, []);
 
   useEffect(() => {
     const mail = auth.user?.email?.trim();
-    if (!mail) return;
+    const meta = auth.user?.user_metadata;
+    const metaName =
+      typeof meta?.display_name === "string"
+        ? meta.display_name.trim()
+        : typeof meta?.username === "string"
+          ? meta.username.trim()
+          : "";
+    if (!mail && !metaName) return;
     setProfile((current) => {
-      if (current.email === mail) return current;
-      const next = { ...current, email: mail };
+      const next = {
+        ...current,
+        email: mail || current.email,
+        username: current.username.trim() || metaName || current.username,
+      };
+      if (next.email === current.email && next.username === current.username) return current;
       saveProfile(next);
       return next;
     });
-  }, [auth.user?.email]);
+  }, [auth.user?.email, auth.user?.user_metadata]);
+
+  useEffect(() => {
+    setPhoneDraft(profile.phone);
+  }, [profile.phone]);
 
   useEffect(() => {
     if (!auth.user && section !== "home" && section !== "about" && section !== "terms" && section !== "privacy" && section !== "acknowledgements") {
@@ -73,13 +89,22 @@ export function ProfileHubPage() {
     });
   }
 
+  function savePhone() {
+    setPhoneBusy(true);
+    updateProfile({ phone: phoneDraft.trim() });
+    setPhoneBusy(false);
+    setMessage("Phone number updated.");
+  }
+
   const accountEmail = auth.user?.email ?? profile.email;
+  const accountUsername =
+    profile.username.trim() || accountEmail.trim().split("@")[0] || "Account";
   const accountSummary = useMemo(() => {
-    const name = profile.username.trim() || "Account";
     const mail = accountEmail.trim() || "No email";
     const phone = profile.phone.trim() || "No phone";
-    return `${name} · ${mail} · ${phone}`;
-  }, [profile.username, accountEmail, profile.phone]);
+    return `${accountUsername} · ${mail} · ${phone}`;
+  }, [accountUsername, accountEmail, profile.phone]);
+  const phoneDirty = phoneDraft.trim() !== profile.phone.trim();
 
   async function submitPasswordChange() {
     if (!newPassword || !confirmPassword) {
@@ -103,22 +128,16 @@ export function ProfileHubPage() {
   }
 
   async function deleteAccount() {
-    if (
-      !window.confirm(
-        "Delete your account permanently? Cloud lists and synced data are removed. Local gear preferences stay in this browser.",
-      )
-    ) {
-      return;
-    }
     setDeleteBusy(true);
     const result = await auth.deleteAccount();
     setDeleteBusy(false);
+    setDeleteConfirmOpen(false);
     if (result.error) {
       setMessage(result.error);
       return;
     }
     setProfile({ ...EMPTY_PROFILE });
-    setMessage("Account deleted.");
+    setMessage("Account deleted. Clear skies ahead — come back anytime.");
   }
 
   if (section === "equipment") {
@@ -277,7 +296,7 @@ export function ProfileHubPage() {
             Sign in
           </button>
           <p className="note" style={{ margin: 0 }}>
-            Existing accounts use email and password. New accounts activate with a 6-digit email code.
+            Existing accounts use email and password. New accounts activate with an email code.
           </p>
         </div>
         {aboutBlock}
@@ -293,128 +312,171 @@ export function ProfileHubPage() {
       </header>
 
       <div className="hub-card profile-account">
-        <button
-          type="button"
-          className="module-gear-toggle profile-account-toggle"
-          aria-expanded={accountOpen}
-          onClick={() => setAccountOpen((value) => !value)}
-        >
-          <span>
-            <strong>Account</strong>
-            <span className="note" style={{ display: "block", margin: "2px 0 0" }}>
-              {accountSummary}
+        <div className="profile-account-head">
+          <button
+            type="button"
+            className="module-gear-toggle profile-account-toggle"
+            aria-expanded={accountOpen}
+            onClick={() => setAccountOpen((value) => !value)}
+          >
+            <span>
+              <strong>Account</strong>
+              <span className="note" style={{ display: "block", margin: "2px 0 0" }}>
+                {accountSummary}
+              </span>
             </span>
-          </span>
-          <span className="module-gear-chevron" aria-hidden="true">
-            {accountOpen ? "▲" : "▼"}
-          </span>
-        </button>
+          </button>
+          <button type="button" className="ghost profile-account-signout" onClick={() => void auth.signOut()}>
+            Sign out
+          </button>
+          <button
+            type="button"
+            className="profile-account-chevron"
+            aria-label={accountOpen ? "Collapse account" : "Expand account"}
+            aria-expanded={accountOpen}
+            onClick={() => setAccountOpen((value) => !value)}
+          >
+            <span className="module-gear-chevron" aria-hidden="true">
+              {accountOpen ? "▲" : "▼"}
+            </span>
+          </button>
+        </div>
 
         {accountOpen ? (
           <div className="profile-account-body">
-            <div className="profile-account-row">
-              <div className="profile-account-photo">
-                <button
-                  type="button"
-                  className="profile-photo"
-                  aria-label="Profile photo"
-                  onClick={() => setMessage("Photo picker lands with the next Profile pass.")}
-                >
-                  {profile.photoUri ? <img src={profile.photoUri} alt="" /> : <span aria-hidden="true">◌</span>}
-                </button>
-                <p className="note" style={{ margin: 0 }}>
-                  {loaded ? "Click photo to change" : "Loading…"}
-                </p>
+            <div className="profile-account-fields">
+              <div className="profile-account-identity">
+                <div className="profile-account-meta">
+                  <span className="profile-account-meta-label">Username</span>
+                  <span className="profile-account-meta-value">{accountUsername}</span>
+                </div>
+                <div className="profile-account-meta">
+                  <span className="profile-account-meta-label">Email</span>
+                  <span className="profile-account-meta-value">{accountEmail.trim() || "—"}</span>
+                </div>
               </div>
-              <div className="profile-account-fields">
-                <label className="field">
-                  Username
-                  <input
-                    value={profile.username}
-                    placeholder="deepskyimager"
-                    autoCapitalize="none"
-                    autoComplete="username"
-                    onChange={(event) => updateProfile({ username: event.target.value })}
-                  />
-                </label>
-                <label className="field">
-                  Email
-                  <input value={accountEmail} type="email" readOnly />
-                </label>
-                <label className="field">
-                  Phone (optional)
-                  <input
-                    value={profile.phone}
-                    placeholder="+1 …"
-                    type="tel"
-                    autoComplete="tel"
-                    onChange={(event) => updateProfile({ phone: event.target.value })}
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div className="profile-auth-actions" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button type="button" className="ghost" onClick={() => void auth.signOut()}>
-                Sign out
-              </button>
-              <button type="button" className="ghost" disabled={deleteBusy} onClick={() => void deleteAccount()}>
-                {deleteBusy ? "Deleting…" : "Delete account"}
+              <label className="field">
+                Phone (optional)
+                <input
+                  value={phoneDraft}
+                  placeholder="+1 …"
+                  type="tel"
+                  autoComplete="tel"
+                  onChange={(event) => setPhoneDraft(event.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="primary"
+                disabled={phoneBusy || !phoneDirty}
+                onClick={savePhone}
+              >
+                {phoneBusy ? "Updating…" : "Update phone"}
               </button>
             </div>
 
             <div className="profile-password">
-              <button
-                type="button"
-                className="module-gear-toggle profile-password-toggle"
-                aria-expanded={passwordOpen}
-                onClick={() => setPasswordOpen((value) => !value)}
-              >
-                <span>
-                  <strong>Change password</strong>
-                </span>
-                <span className="module-gear-chevron" aria-hidden="true">
-                  {passwordOpen ? "▲" : "▼"}
-                </span>
-              </button>
-              {passwordOpen ? (
-                <div className="profile-password-body">
-                  <label className="field">
-                    New password
-                    <input
-                      type="password"
-                      value={newPassword}
-                      placeholder="At least 8 characters"
-                      autoComplete="new-password"
-                      onChange={(event) => setNewPassword(event.target.value)}
-                    />
-                  </label>
-                  <label className="field">
-                    Confirm password
-                    <input
-                      type="password"
-                      value={confirmPassword}
-                      placeholder="Repeat new password"
-                      autoComplete="new-password"
-                      onChange={(event) => setConfirmPassword(event.target.value)}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={passwordBusy || !newPassword || !confirmPassword}
-                    onClick={() => void submitPasswordChange()}
-                  >
-                    {passwordBusy ? "Updating…" : "Update password"}
-                  </button>
-                </div>
-              ) : null}
+              <strong>Change password</strong>
+              <div className="profile-password-body">
+                <label className="field">
+                  New password
+                  <input
+                    type="password"
+                    value={newPassword}
+                    placeholder="At least 8 characters"
+                    autoComplete="new-password"
+                    onChange={(event) => setNewPassword(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Confirm password
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    placeholder="Repeat new password"
+                    autoComplete="new-password"
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={passwordBusy || !newPassword || !confirmPassword}
+                  onClick={() => void submitPasswordChange()}
+                >
+                  {passwordBusy ? "Updating…" : "Update password"}
+                </button>
+              </div>
             </div>
+
+            <button
+              type="button"
+              className="ghost"
+              disabled={deleteBusy}
+              onClick={() => setDeleteConfirmOpen(true)}
+            >
+              {deleteBusy ? "Deleting…" : "Delete account"}
+            </button>
 
             {message ? <p className="note">{message}</p> : null}
           </div>
         ) : null}
       </div>
+
+      {deleteConfirmOpen ? (
+        <div
+          className="equipment-dialog-backdrop"
+          role="presentation"
+          onClick={() => {
+            if (!deleteBusy) setDeleteConfirmOpen(false);
+          }}
+        >
+          <div
+            className="equipment-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="equipment-dialog-head">
+              <h2 id="delete-account-title">Pack up the observatory?</h2>
+              <button
+                type="button"
+                className="ghost"
+                disabled={deleteBusy}
+                onClick={() => setDeleteConfirmOpen(false)}
+                aria-label="Close"
+              >
+                Close
+              </button>
+            </div>
+            <div className="equipment-dialog-body">
+              <p className="note" style={{ margin: 0 }}>
+                This will erase your DeepSkyMate cloud account — synced lists, targets, and night plans fade like a
+                satellite trail. Gear prefs saved in this browser stay put. This cannot be undone.
+              </p>
+            </div>
+            <div className="equipment-dialog-foot" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="ghost"
+                disabled={deleteBusy}
+                onClick={() => setDeleteConfirmOpen(false)}
+              >
+                Keep observing
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={deleteBusy}
+                onClick={() => void deleteAccount()}
+              >
+                {deleteBusy ? "Deleting…" : "Yes, delete forever"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ul className="hub-list">
         <HubNav title="Target Lists" detail="Favorites and named target lists" onSelect={() => setSection("lists")} />

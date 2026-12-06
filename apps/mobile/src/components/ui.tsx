@@ -118,6 +118,7 @@ export function Field({
   autoFocus = false,
   secureTextEntry = false,
   textContentType,
+  error,
   onFocus,
   onBlur,
 }: {
@@ -132,15 +133,17 @@ export function Field({
   autoFocus?: boolean;
   secureTextEntry?: boolean;
   textContentType?: "none" | "username" | "emailAddress" | "telephoneNumber" | "password" | "newPassword";
+  error?: string | null;
   onFocus?: () => void;
   onBlur?: () => void;
 }) {
   const styles = useThemeStyles(theme);
+  const c = colors(theme);
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={[styles.input, editable ? null : { opacity: 0.7 }]}
+        style={[styles.input, editable ? null : { opacity: 0.7 }, error ? { borderColor: c.clay } : null]}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -155,7 +158,7 @@ export function Field({
         onFocus={onFocus}
         onBlur={onBlur}
       />
-    </View>
+      {error ? <Text style={{ color: c.clay, fontSize: 13, lineHeight: 18 }}>{error}</Text> : null}
   );
 }
 

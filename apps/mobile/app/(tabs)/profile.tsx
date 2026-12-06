@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { HubRow } from "@/components/hub-row";
@@ -12,6 +12,7 @@ import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
 
 type AuthMode = "signin" | "signup" | "otp";
+type AuthFieldErrors = { email?: string; username?: string };
 
 export default function ProfileScreen() {
   const planner = usePlannerState();
@@ -21,28 +22,51 @@ export default function ProfileScreen() {
   const c = colors(planner.theme);
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [accountOpen, setAccountOpen] = useState(true);
-  const [passwordOpen, setPasswordOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [phoneDraft, setPhoneDraft] = useState("");
+  const [phoneBusy, setPhoneBusy] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>("signin");
   const [authEmail, setAuthEmail] = useState("");
+  const [authUsername, setAuthUsername] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authConfirm, setAuthConfirm] = useState("");
   const [authOtp, setAuthOtp] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [authFieldErrors, setAuthFieldErrors] = useState<AuthFieldErrors>({});
 
   useEffect(() => {
     void loadProfile().then((next) => {
       setProfile(next);
-      setLoaded(true);
+      setPhoneDraft(next.phone);
     });
   }, []);
+
+  useEffect(() => {
+    setPhoneDraft(profile.phone);
+  }, [profile.phone]);
+
+  useEffect(() => {
+    const meta = auth.user?.user_metadata;
+    const metaName =
+      typeof meta?.display_name === "string"
+        ? meta.display_name.trim()
+        : typeof meta?.username === "string"
+          ? meta.username.trim()
+          : "";
+    if (!metaName) return;
+    setProfile((current) => {
+      if (current.username.trim()) return current;
+      const next = { ...current, username: metaName };
+      void saveProfile(next);
+      return next;
+    });
+  }, [auth.user?.user_metadata]);
 
   function updateProfile(patch: Partial<LocalProfile>) {
     setProfile((current) => {
@@ -52,25 +76,43 @@ export default function ProfileScreen() {
     });
   }
 
+  function savePhone() {
+    setPhoneBusy(true);
+    updateProfile({ phone: phoneDraft.trim() });
+    setPhoneBusy(false);
+    setMessage("Phone number updated.");
+  }
+
   const accountEmail = auth.user?.email ?? "";
+  const accountUsername =
+    profile.username.trim() || accountEmail.trim().split("@")[0] || "Account";
   const accountSummary = useMemo(() => {
-    const name = profile.username.trim() || "Account";
     const mail = accountEmail.trim() || "No email";
     const phone = profile.phone.trim() || "No phone";
-    return `${name} · ${mail} · ${phone}`;
-  }, [profile.username, profile.phone, accountEmail]);
+    return `${accountUsername} · ${mail} · ${phone}`;
+  }, [accountUsername, profile.phone, accountEmail]);
+  const phoneDirty = phoneDraft.trim() !== profile.phone.trim();
+
+  function persistUsername(username: string) {
+    const name = username.trim().replace(/\s+/g, "");
+    if (!name) return;
+    updateProfile({ username: name });
+  }
 
   function openAuth() {
     setAuthMode("signin");
+    setAuthUsername("");
     setAuthPassword("");
     setAuthConfirm("");
     setAuthOtp("");
     setAuthMessage(null);
+    setAuthFieldErrors({});
     setAuthOpen(true);
   }
 
   async function submitSignIn() {
     setAuthBusy(true);
+    setAuthFieldErrors({});
     const result = await auth.signInWithPassword(authEmail, authPassword);
     setAuthBusy(false);
     if (result.error) {
@@ -82,20 +124,25 @@ export default function ProfileScreen() {
 
   async function submitSignUp() {
     if (authPassword !== authConfirm) {
+      setAuthFieldErrors({});
       setAuthMessage("Password and confirmation do not match.");
       return;
     }
     setAuthBusy(true);
-    const result = await auth.signUpWithPassword(authEmail, authPassword);
+    setAuthMessage(null);
+    setAuthFieldErrors({});
+    const result = await auth.signUpWithPassword(authEmail, authPassword, authUsername);
     setAuthBusy(false);
     if (result.error) {
-      setAuthMessage(result.error);
+      setAuthFieldErrors(result.fieldErrors ?? {});
+      setAuthMessage(result.fieldErrors?.email || result.fieldErrors?.username ? null : result.error);
       return;
     }
+    persistUsername(authUsername);
     if (result.needsOtp) {
       setAuthMode("otp");
       setAuthOtp("");
-      setAuthMessage("Check your email for a 6-digit activation code.");
+      setAuthMessage("Check your email for the activation code.");
       return;
     }
     setAuthOpen(false);
@@ -109,7 +156,15 @@ export default function ProfileScreen() {
       setAuthMessage(result.error);
       return;
     }
+    persistUsername(authUsername);
     setAuthOpen(false);
+  }
+
+  async function resendOtp() {
+    setAuthBusy(true);
+    const result = await auth.resendSignupOtp(authEmail);
+    setAuthBusy(false);
+    setAuthMessage(result.error ?? "A new code was sent. Check inbox and spam.");
   }
 
   async function changePassword() {
@@ -131,12 +186,12 @@ export default function ProfileScreen() {
 
   function confirmDeleteAccount() {
     Alert.alert(
-      "Delete account?",
-      "This permanently removes your cloud account, lists, and synced data. Local gear preferences stay on this device.",
+      "Pack up the observatory?",
+      "This erases your DeepSkyMate cloud account — synced lists, targets, and night plans fade like a satellite trail. Gear prefs on this device stay put. This cannot be undone.",
       [
-        { text: "Cancel", style: "cancel" },
+        { text: "Keep observing", style: "cancel" },
         {
-          text: "Delete",
+          text: "Delete forever",
           style: "destructive",
           onPress: () => {
             void (async () => {
@@ -148,7 +203,7 @@ export default function ProfileScreen() {
                 return;
               }
               setProfile({ ...EMPTY_PROFILE });
-              setMessage("Account deleted.");
+              setMessage("Account deleted. Clear skies ahead — come back anytime.");
             })();
           },
         },
@@ -222,22 +277,29 @@ export default function ProfileScreen() {
             ) : authMode === "otp" ? (
               <>
                 <Text style={styles.muted}>
-                  Enter the 6-digit code emailed to {authEmail}. Confirm signup template must include {"{{ .Token }}"}.
+                  We sent a code to {authEmail}. Enter it below (check spam if needed).
                 </Text>
                 <Field
                   theme={planner.theme}
-                  label="6-digit code"
+                  label="Activation code"
                   value={authOtp}
-                  onChangeText={(value) => setAuthOtp(value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="123456"
+                  onChangeText={(value) => setAuthOtp(value.replace(/\D/g, "").slice(0, 10))}
+                  placeholder="12345678"
                   keyboardType="numeric"
                   autoFocus
                 />
                 <PrimaryButton
                   theme={planner.theme}
                   title={authBusy ? "Verifying…" : "Activate"}
-                  disabled={authBusy || authOtp.replace(/\D/g, "").length !== 6}
+                  disabled={authBusy || authOtp.replace(/\D/g, "").length < 6}
                   onPress={() => void submitOtp()}
+                />
+                <GhostButton
+                  theme={planner.theme}
+                  title={authBusy ? "Sending…" : "Resend code"}
+                  onPress={() => {
+                    if (!authBusy) void resendOtp();
+                  }}
                 />
                 <GhostButton
                   theme={planner.theme}
@@ -252,14 +314,37 @@ export default function ProfileScreen() {
               <>
                 <Field
                   theme={planner.theme}
-                  label="Email"
+                  label={authMode === "signup" ? "Email" : "Email or username"}
                   value={authEmail}
-                  onChangeText={setAuthEmail}
-                  placeholder="you@example.com"
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
+                  onChangeText={(value) => {
+                    setAuthEmail(value);
+                    if (authFieldErrors.email) setAuthFieldErrors((prev) => ({ ...prev, email: undefined }));
+                  }}
+                  placeholder={
+                    authMode === "signup" ? "you@example.com" : "you@example.com or username"
+                  }
+                  keyboardType={authMode === "signup" ? "email-address" : "default"}
+                  textContentType={authMode === "signup" ? "emailAddress" : "username"}
                   autoFocus
+                  error={authMode === "signup" ? authFieldErrors.email : null}
                 />
+                {authMode === "signup" ? (
+                  <Field
+                    theme={planner.theme}
+                    label="Username"
+                    value={authUsername}
+                    onChangeText={(value) => {
+                      setAuthUsername(value.replace(/\s+/g, ""));
+                      if (authFieldErrors.username) {
+                        setAuthFieldErrors((prev) => ({ ...prev, username: undefined }));
+                      }
+                    }}
+                    placeholder="deepskyimager"
+                    autoCapitalize="none"
+                    textContentType="username"
+                    error={authFieldErrors.username}
+                  />
+                ) : null}
                 <Field
                   theme={planner.theme}
                   label="Password"
@@ -295,7 +380,7 @@ export default function ProfileScreen() {
                     authBusy ||
                     !authEmail.trim() ||
                     !authPassword ||
-                    (authMode === "signup" && !authConfirm)
+                    (authMode === "signup" && (authUsername.trim().length < 2 || !authConfirm))
                   }
                   onPress={() => void (authMode === "signin" ? submitSignIn() : submitSignUp())}
                 />
@@ -305,6 +390,7 @@ export default function ProfileScreen() {
                   onPress={() => {
                     setAuthMode(authMode === "signin" ? "signup" : "signin");
                     setAuthMessage(null);
+                    setAuthFieldErrors({});
                   }}
                 />
               </>
@@ -328,132 +414,103 @@ export default function ProfileScreen() {
           <View style={[styles.card, { gap: 12 }]}>
             <Text style={styles.muted}>Sign in to sync lists, gear, and subscription details across devices.</Text>
             <PrimaryButton theme={planner.theme} title="Sign in" onPress={openAuth} />
-            <Text style={styles.muted}>Existing accounts use email and password. New accounts activate with a 6-digit email code.</Text>
+            <Text style={styles.muted}>Existing accounts use email and password. New accounts activate with an email code.</Text>
           </View>
         ) : (
           <>
             <View style={[styles.card, { gap: 12 }]}>
-              <Pressable
-                onPress={() => setAccountOpen((value) => !value)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: accountOpen }}
-                style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}
-              >
-                <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                <Pressable
+                  onPress={() => setAccountOpen((value) => !value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: accountOpen }}
+                  style={{ flex: 1, gap: 2 }}
+                >
                   <Text style={styles.label}>Account</Text>
                   <Text style={[styles.body, { fontWeight: "600" }]} numberOfLines={2}>
                     {accountSummary}
                   </Text>
-                </View>
-                <Text style={{ color: c.accent, fontSize: 12, marginTop: 4 }}>{accountOpen ? "▲" : "▼"}</Text>
-              </Pressable>
+                </Pressable>
+                <GhostButton theme={planner.theme} title="Sign out" onPress={() => void auth.signOut()} />
+                <Pressable
+                  onPress={() => setAccountOpen((value) => !value)}
+                  accessibilityRole="button"
+                  accessibilityLabel={accountOpen ? "Collapse account" : "Expand account"}
+                  accessibilityState={{ expanded: accountOpen }}
+                  hitSlop={8}
+                  style={{ paddingTop: 4, paddingHorizontal: 4 }}
+                >
+                  <Text style={{ color: c.accent, fontSize: 12 }}>{accountOpen ? "▲" : "▼"}</Text>
+                </Pressable>
+              </View>
 
               {accountOpen ? (
                 <View style={{ gap: 14 }}>
-                  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
-                    <Pressable
-                      onPress={() => setMessage("Photo picker lands with the next Profile pass.")}
-                      accessibilityRole="button"
-                      accessibilityLabel="Profile photo"
-                      style={{
-                        width: 88,
-                        height: 88,
-                        borderRadius: 44,
-                        borderWidth: 1,
-                        borderColor: c.lineStrong,
-                        backgroundColor: c.bgSunken,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        overflow: "hidden",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {profile.photoUri ? (
-                        <Image source={{ uri: profile.photoUri }} style={{ width: 88, height: 88 }} />
-                      ) : (
-                        <Text style={{ color: c.faint, fontSize: 28 }}>◌</Text>
-                      )}
-                    </Pressable>
-
-                    <View style={{ flex: 1, gap: 10 }}>
-                      <Text style={styles.muted}>{loaded ? "Tap photo to change" : "Loading…"}</Text>
-                      <Field
-                        theme={planner.theme}
-                        label="Username"
-                        value={profile.username}
-                        onChangeText={(username) => updateProfile({ username })}
-                        placeholder="deepskyimager"
-                        autoCapitalize="none"
-                        textContentType="username"
-                      />
-                      <Field
-                        theme={planner.theme}
-                        label="Email"
-                        value={accountEmail}
-                        onChangeText={() => undefined}
-                        placeholder="you@example.com"
-                        keyboardType="email-address"
-                        editable={false}
-                        textContentType="emailAddress"
-                      />
-                      <Field
-                        theme={planner.theme}
-                        label="Phone (optional)"
-                        value={profile.phone}
-                        onChangeText={(phone) => updateProfile({ phone })}
-                        placeholder="+1 …"
-                        keyboardType="phone-pad"
-                        textContentType="telephoneNumber"
-                      />
+                  <View style={{ gap: 10 }}>
+                    <View style={{ gap: 10 }}>
+                      <View style={{ gap: 4 }}>
+                        <Text style={styles.label}>Username</Text>
+                        <Text style={[styles.body, { fontWeight: "600" }]} selectable={false}>
+                          {accountUsername}
+                        </Text>
+                      </View>
+                      <View style={{ gap: 4 }}>
+                        <Text style={styles.label}>Email</Text>
+                        <Text style={[styles.body, { fontWeight: "600" }]} selectable={false}>
+                          {accountEmail.trim() || "—"}
+                        </Text>
+                      </View>
                     </View>
+                    <Field
+                      theme={planner.theme}
+                      label="Phone (optional)"
+                      value={phoneDraft}
+                      onChangeText={setPhoneDraft}
+                      placeholder="+1 …"
+                      keyboardType="phone-pad"
+                      textContentType="telephoneNumber"
+                    />
+                    <PrimaryButton
+                      theme={planner.theme}
+                      title={phoneBusy ? "Updating…" : "Update phone"}
+                      disabled={phoneBusy || !phoneDirty}
+                      onPress={savePhone}
+                    />
                   </View>
 
-                  <GhostButton theme={planner.theme} title="Sign out" onPress={() => void auth.signOut()} />
+                  <View style={{ gap: 10, paddingTop: 4, borderTopWidth: 1, borderTopColor: c.line }}>
+                    <Text style={[styles.body, { fontWeight: "600" }]}>Change password</Text>
+                    <Field
+                      theme={planner.theme}
+                      label="New password"
+                      value={newPassword}
+                      onChangeText={setNewPassword}
+                      placeholder="At least 8 characters"
+                      secureTextEntry
+                      textContentType="newPassword"
+                    />
+                    <Field
+                      theme={planner.theme}
+                      label="Confirm password"
+                      value={confirmPassword}
+                      onChangeText={setConfirmPassword}
+                      placeholder="Repeat new password"
+                      secureTextEntry
+                      textContentType="newPassword"
+                    />
+                    <PrimaryButton
+                      theme={planner.theme}
+                      title={passwordBusy ? "Updating…" : "Update password"}
+                      disabled={passwordBusy || !newPassword || !confirmPassword}
+                      onPress={() => void changePassword()}
+                    />
+                  </View>
+
                   <GhostButton
                     theme={planner.theme}
                     title={deleteBusy ? "Deleting…" : "Delete account"}
                     onPress={confirmDeleteAccount}
                   />
-
-                  <View style={{ gap: 10, paddingTop: 4, borderTopWidth: 1, borderTopColor: c.line }}>
-                    <Pressable
-                      onPress={() => setPasswordOpen((value) => !value)}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: passwordOpen }}
-                      style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}
-                    >
-                      <Text style={[styles.body, { fontWeight: "600" }]}>Change password</Text>
-                      <Text style={{ color: c.accent, fontSize: 12 }}>{passwordOpen ? "▲" : "▼"}</Text>
-                    </Pressable>
-                    {passwordOpen ? (
-                      <View style={{ gap: 10 }}>
-                        <Field
-                          theme={planner.theme}
-                          label="New password"
-                          value={newPassword}
-                          onChangeText={setNewPassword}
-                          placeholder="At least 8 characters"
-                          secureTextEntry
-                          textContentType="newPassword"
-                        />
-                        <Field
-                          theme={planner.theme}
-                          label="Confirm password"
-                          value={confirmPassword}
-                          onChangeText={setConfirmPassword}
-                          placeholder="Repeat new password"
-                          secureTextEntry
-                          textContentType="newPassword"
-                        />
-                        <PrimaryButton
-                          theme={planner.theme}
-                          title={passwordBusy ? "Updating…" : "Update password"}
-                          disabled={passwordBusy || !newPassword || !confirmPassword}
-                          onPress={() => void changePassword()}
-                        />
-                      </View>
-                    ) : null}
-                  </View>
 
                   {message ? <Text style={styles.muted}>{message}</Text> : null}
                 </View>

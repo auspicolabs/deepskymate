@@ -36,7 +36,9 @@ Panchang credentials live in `app_secrets` (encrypted with `APP_SECRETS_MASTER_K
 DeepSkyMate auth UX:
 
 - **Existing users:** email + password (`signInWithPassword`)
-- **New users:** email + password signup, then **6-digit email OTP** (`signUp` + `verifyOtp` type `signup`)
+- **New users:** email + password signup, then **email OTP** (`signUp` + `verifyOtp` type `signup`)
+
+OTP length is set under **Authentication → Providers → Email → Email OTP length** (hosted default is often **8**; app accepts 6–10). Templates should say “activation code,” not a hard-coded digit count.
 
 If the inbox shows only **“Confirm email address”** with a link and **no digits**, the Supabase email template is still the default magic-link/confirm template. Fix the templates below.
 
@@ -51,7 +53,7 @@ If the inbox shows only **“Confirm email address”** with a link and **no dig
 
 ```html
 <h2>Your DeepSkyMate sign-in code</h2>
-<p>Enter this 6-digit code in the app:</p>
+<p>Enter this code in the app:</p>
 <p style="font-size:24px;letter-spacing:4px;"><strong>{{ .Token }}</strong></p>
 <p>If you did not request this, you can ignore the email.</p>
 ```
@@ -61,6 +63,8 @@ If the inbox shows only **“Confirm email address”** with a link and **no dig
 5. **Authentication → Providers → Email** — Email enabled.
 6. **Authentication → URL Configuration** — Site URL = `http://localhost:3000` while testing locally (also add `https://web-two-amber-94.vercel.app` under Redirect URLs).
 7. Save → send a new code from Profile (old emails stay link-only).
+
+**Already registered:** If you sign up again with a confirmed email, Supabase sends **no** email (anti-enumeration). The app detects empty `identities` and asks you to **Sign in** instead. For a stuck unconfirmed user, use **Resend code** on the Activate screen, or delete the user in Authentication → Users and sign up fresh.
 
 Optional: under **Providers → Email**, you can turn off **Confirm email** for faster OTP testing; keep templates with `{{ .Token }}` either way.
 
