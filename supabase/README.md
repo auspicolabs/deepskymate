@@ -1,18 +1,36 @@
-# Supabase (phase 2+)
+# Supabase (hosted foundation)
 
-Phase 1 stores the visitor’s gear, site, Bortle class, and night-vision preference in `localStorage` only on web. The Expo app mirrors that locally (AsyncStorage) and can sync when Auth is configured.
+Project URL (Auspico): `https://oaghukhnnwrakwcxksoh.supabase.co`
 
-## Mobile schema
+Local phase-1 still keeps gear/site/Bortle in `localStorage` / AsyncStorage. Cloud sync and Auth use this hosted project once migrations are applied and env keys are set.
 
-Apply [`migrations/20261121_mobile_accounts_lists.sql`](migrations/20261121_mobile_accounts_lists.sql):
+## Apply migrations (required once)
 
-- Supabase Auth (email magic link from the mobile **You** tab).
-- `profiles` keyed by auth user.
-- `gear_profiles` plus child telescope/camera/filter rows.
-- `target_lists` / `target_list_items` for named observing lists.
-- `saved_targets` for favorites.
-- RLS so a user can read and write only their own rows.
+Run these SQL files **in order** in the Supabase **SQL Editor**, or with `psql` / Supabase CLI against the project database:
 
-Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env`. Do not commit service-role keys.
+1. [`migrations/20261121_mobile_accounts_lists.sql`](migrations/20261121_mobile_accounts_lists.sql) — profiles, gear, lists, favorites, RLS, auth trigger  
+2. [`migrations/20261202_panchang_secrets.sql`](migrations/20261202_panchang_secrets.sql) — `profiles.role`, `app_secrets`  
+3. [`migrations/20261206_platform_foundation.sql`](migrations/20261206_platform_foundation.sql) — billing, ads, content, audit, feature flags, profile sync columns  
 
-Panchang engine credentials live in `app_secrets` (see `migrations/20261202_panchang_secrets.sql`). Only the Next.js service role reads them; rotate the API key from `/admin/integrations` without shipping a new mobile build.
+Quick paste: open [`migrations/_apply_all_phase0.sql`](migrations/_apply_all_phase0.sql) (concatenated) and run once.
+
+Optional helper (needs database password / `DATABASE_URL`):
+
+```powershell
+pnpm supabase:apply
+```
+
+## Env
+
+| App | Vars |
+|-----|------|
+| Mobile | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env` |
+| Web | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, server-only `SUPABASE_SERVICE_ROLE_KEY` in `apps/web/.env.local` |
+
+Do not commit service-role keys. See `apps/web/.env.example` for billing/Sentry placeholders.
+
+Panchang credentials live in `app_secrets` (encrypted with `APP_SECRETS_MASTER_KEY`). Only the Next.js service role reads them; rotate from `/admin/integrations`.
+
+## Auth note
+
+Configure **Email OTP** (6-digit) in Auth → Providers → Email for the pre-store platform plan. Magic-link-only is not the primary flow.

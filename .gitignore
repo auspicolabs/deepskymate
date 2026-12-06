@@ -13,3 +13,4 @@ tsconfig.tsbuildinfo
 *.tsbuildinfo
 AGENTS.md
 packages/data/.cache
+supabase/.temp

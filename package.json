@@ -13,6 +13,7 @@
     "test": "turbo test",
     "check": "turbo lint typecheck test",
     "efforts:refresh": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/refresh-efforts.ps1",
+    "supabase:apply": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/apply-supabase-migrations.ps1",
     "brand:icons": "node scripts/generate-brand-icons.mjs"
   },
   "devDependencies": {

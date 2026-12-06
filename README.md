@@ -120,6 +120,13 @@ The Next.js app is `apps/web`. Workspace packages are TypeScript source, compile
 8. No environment variables are required for phase 1. Open-Meteo and the sky surveys are public.
 9. Deploy.
 
-Node 20 or newer on the project (**Settings → General → Node.js Version**). After a phase 2 Supabase connection, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the Vercel project and keep the service role key off the client.
+Node 20 or newer on the project (**Settings → General → Node.js Version**). For the hosted Supabase project, set in Vercel:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (server only)
+- `APP_SECRETS_MASTER_KEY` (server only)
+
+Keep the service role key off the client. Point mobile `EXPO_PUBLIC_API_URL` at the Vercel origin after deploy. Schema steps: `supabase/README.md`.
 
 The sky route calls CDS and, on failure, MAST/IPAC/ESA. Those hosts must be reachable from the Vercel function. Weather calls `api.open-meteo.com`. Both routes cache in the function instance and send `Cache-Control`.
