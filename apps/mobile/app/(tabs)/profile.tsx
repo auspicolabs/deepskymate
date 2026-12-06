@@ -214,49 +214,56 @@ export default function ProfileScreen() {
                 </View>
               </View>
 
-              {!auth.configured ? (
-                <Text style={styles.muted}>
-                  Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to enable sign-in and cloud sync.
-                </Text>
-              ) : auth.user ? (
-                <View style={{ gap: 10 }}>
-                  <GhostButton theme={planner.theme} title="Sign out" onPress={() => void auth.signOut()} />
-                  <GhostButton
-                    theme={planner.theme}
-                    title={deleteBusy ? "Deleting…" : "Delete account"}
-                    onPress={confirmDeleteAccount}
-                  />
-                </View>
-              ) : (
-                <View style={{ gap: 10 }}>
-                  <PrimaryButton
-                    theme={planner.theme}
-                    title={authBusy ? "Sending…" : otpSent ? "Resend code" : "Send sign-in code"}
-                    disabled={authBusy || !email.trim()}
-                    onPress={() => void sendOtp()}
-                  />
-                  {otpSent ? (
-                    <>
-                      <Field
-                        theme={planner.theme}
-                        label="6-digit code"
-                        value={otpCode}
-                        onChangeText={(value) => setOtpCode(value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="123456"
-                        keyboardType="numeric"
-                        textContentType="none"
-                        autoFocus
-                      />
-                      <PrimaryButton
-                        theme={planner.theme}
-                        title={authBusy ? "Verifying…" : "Verify and sign in"}
-                        disabled={authBusy || otpCode.replace(/\D/g, "").length !== 6}
-                        onPress={() => void verifyOtp()}
-                      />
-                    </>
-                  ) : null}
-                </View>
-              )}
+              <View style={{ gap: 10 }}>
+                <Text style={[styles.body, { fontWeight: "700" }]}>Sign in</Text>
+                {!auth.configured ? (
+                  <Text style={styles.muted}>
+                    Supabase env keys are missing. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY, then
+                    restart Expo.
+                  </Text>
+                ) : auth.loading ? (
+                  <Text style={styles.muted}>Checking session…</Text>
+                ) : auth.user ? (
+                  <>
+                    <GhostButton theme={planner.theme} title="Sign out" onPress={() => void auth.signOut()} />
+                    <GhostButton
+                      theme={planner.theme}
+                      title={deleteBusy ? "Deleting…" : "Delete account"}
+                      onPress={confirmDeleteAccount}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.muted}>Enter your email above, then send a 6-digit code.</Text>
+                    <PrimaryButton
+                      theme={planner.theme}
+                      title={authBusy ? "Sending…" : otpSent ? "Resend code" : "Send sign-in code"}
+                      disabled={authBusy || !email.trim()}
+                      onPress={() => void sendOtp()}
+                    />
+                    {otpSent ? (
+                      <>
+                        <Field
+                          theme={planner.theme}
+                          label="6-digit code"
+                          value={otpCode}
+                          onChangeText={(value) => setOtpCode(value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="123456"
+                          keyboardType="numeric"
+                          textContentType="none"
+                          autoFocus
+                        />
+                        <PrimaryButton
+                          theme={planner.theme}
+                          title={authBusy ? "Verifying…" : "Verify and sign in"}
+                          disabled={authBusy || otpCode.replace(/\D/g, "").length !== 6}
+                          onPress={() => void verifyOtp()}
+                        />
+                      </>
+                    ) : null}
+                  </>
+                )}
+              </View>
 
               <View style={{ gap: 10, paddingTop: 4, borderTopWidth: 1, borderTopColor: c.line }}>
                 <Pressable

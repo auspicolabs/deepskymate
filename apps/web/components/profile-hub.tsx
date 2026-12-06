@@ -368,53 +368,64 @@ export function ProfileHubPage() {
               </div>
             </div>
 
-            {!auth.configured ? (
-              <p className="note" style={{ margin: 0 }}>
-                Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable sign-in.
-              </p>
-            ) : auth.user ? (
-              <div className="profile-auth-actions" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <button type="button" className="ghost" onClick={() => void auth.signOut()}>
-                  Sign out
-                </button>
-                <button type="button" className="ghost" disabled={deleteBusy} onClick={() => void deleteAccount()}>
-                  {deleteBusy ? "Deleting…" : "Delete account"}
-                </button>
-              </div>
-            ) : (
-              <div className="profile-auth-actions" style={{ display: "grid", gap: 10 }}>
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={authBusy || !profile.email.trim()}
-                  onClick={() => void sendOtp()}
-                >
-                  {authBusy ? "Sending…" : otpSent ? "Resend code" : "Send sign-in code"}
-                </button>
-                {otpSent ? (
-                  <>
-                    <label className="field">
-                      6-digit code
-                      <input
-                        value={otpCode}
-                        placeholder="123456"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={authBusy || otpCode.replace(/\D/g, "").length !== 6}
-                      onClick={() => void verifyOtp()}
-                    >
-                      {authBusy ? "Verifying…" : "Verify and sign in"}
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            )}
+            <div className="profile-auth-actions" style={{ display: "grid", gap: 10, marginTop: 4 }}>
+              <strong>Sign in</strong>
+              {!auth.configured ? (
+                <p className="note" style={{ margin: 0 }}>
+                  Supabase env keys are missing in this environment. Add NEXT_PUBLIC_SUPABASE_URL and
+                  NEXT_PUBLIC_SUPABASE_ANON_KEY, then restart the app.
+                </p>
+              ) : auth.loading ? (
+                <p className="note" style={{ margin: 0 }}>
+                  Checking session…
+                </p>
+              ) : auth.user ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <button type="button" className="ghost" onClick={() => void auth.signOut()}>
+                    Sign out
+                  </button>
+                  <button type="button" className="ghost" disabled={deleteBusy} onClick={() => void deleteAccount()}>
+                    {deleteBusy ? "Deleting…" : "Delete account"}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="note" style={{ margin: 0 }}>
+                    Enter your email above, then send a 6-digit code.
+                  </p>
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={authBusy || !profile.email.trim()}
+                    onClick={() => void sendOtp()}
+                  >
+                    {authBusy ? "Sending…" : otpSent ? "Resend code" : "Send sign-in code"}
+                  </button>
+                  {otpSent ? (
+                    <>
+                      <label className="field">
+                        6-digit code
+                        <input
+                          value={otpCode}
+                          placeholder="123456"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={authBusy || otpCode.replace(/\D/g, "").length !== 6}
+                        onClick={() => void verifyOtp()}
+                      >
+                        {authBusy ? "Verifying…" : "Verify and sign in"}
+                      </button>
+                    </>
+                  ) : null}
+                </>
+              )}
+            </div>
 
             <div className="profile-password">
               <button
