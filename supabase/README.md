@@ -33,13 +33,35 @@ Panchang credentials live in `app_secrets` (encrypted with `APP_SECRETS_MASTER_K
 
 ## Auth — Email OTP (Phase 2)
 
-DeepSkyMate signs in with a **6-digit email code** (`signInWithOtp` + `verifyOtp`), not a magic-link click as the primary UX.
+DeepSkyMate auth UX:
 
-In the Supabase dashboard:
+- **Existing users:** email + password (`signInWithPassword`)
+- **New users:** email + password signup, then **6-digit email OTP** (`signUp` + `verifyOtp` type `signup`)
 
-1. **Authentication → Providers → Email** — enable Email.
-2. **Authentication → Email Templates → Magic Link** (or OTP template) — body must include `{{ .Token }}` so the message shows the 6-digit code. Subject can be `Your DeepSkyMate sign-in code`.
-3. **URL configuration** — Site URL = production web origin (`https://web-two-amber-94.vercel.app` or your custom domain). Add the same origin under Redirect URLs.
-4. Optional: lower email rate limits only after spam protection is in place.
+If the inbox shows only **“Confirm email address”** with a link and **no digits**, the Supabase email template is still the default magic-link/confirm template. Fix the templates below.
+
+### Dashboard steps
+
+1. Open [Authentication → Email Templates](https://supabase.com/dashboard/project/oaghukhnnwrakwcxksoh/auth/templates).
+2. Edit **both**:
+   - **Magic Link**
+   - **Confirm signup**
+3. Subject (either): `Your DeepSkyMate sign-in code`
+4. Body (replace the default link-only HTML) with something like:
+
+```html
+<h2>Your DeepSkyMate sign-in code</h2>
+<p>Enter this 6-digit code in the app:</p>
+<p style="font-size:24px;letter-spacing:4px;"><strong>{{ .Token }}</strong></p>
+<p>If you did not request this, you can ignore the email.</p>
+```
+
+`{{ .Token }}` is required — that is the code `verifyOtp` accepts.
+
+5. **Authentication → Providers → Email** — Email enabled.
+6. **Authentication → URL Configuration** — Site URL = `http://localhost:3000` while testing locally (also add `https://web-two-amber-94.vercel.app` under Redirect URLs).
+7. Save → send a new code from Profile (old emails stay link-only).
+
+Optional: under **Providers → Email**, you can turn off **Confirm email** for faster OTP testing; keep templates with `{{ .Token }}` either way.
 
 Account deletion: `POST /api/account/delete` with `Authorization: Bearer <access_token>` (service role deletes the Auth user; FKs cascade).

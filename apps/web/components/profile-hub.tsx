@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { AuthModal } from "./auth-modal";
 import { useAuth } from "./auth-context";
 import { EquipmentPanel } from "./equipment-panel";
 import { ImagingPlansPanel } from "./imaging-plans-panel";
@@ -37,11 +38,9 @@ export function ProfileHubPage() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [otpCode, setOtpCode] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [authBusy, setAuthBusy] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
     const next = loadProfile();
@@ -61,9 +60,10 @@ export function ProfileHubPage() {
   }, [auth.user?.email]);
 
   useEffect(() => {
-    // Keep Account expanded until signed in so the OTP controls stay visible.
-    if (!auth.user) setAccountOpen(true);
-  }, [auth.user]);
+    if (!auth.user && section !== "home" && section !== "about" && section !== "terms" && section !== "privacy" && section !== "acknowledgements") {
+      setSection("home");
+    }
+  }, [auth.user, section]);
 
   function updateProfile(patch: Partial<LocalProfile>) {
     setProfile((current) => {
@@ -80,32 +80,6 @@ export function ProfileHubPage() {
     const phone = profile.phone.trim() || "No phone";
     return `${name} · ${mail} · ${phone}`;
   }, [profile.username, accountEmail, profile.phone]);
-
-  async function sendOtp() {
-    setAuthBusy(true);
-    const result = await auth.signInWithEmail(profile.email);
-    setAuthBusy(false);
-    if (result.error) {
-      setMessage(result.error);
-      return;
-    }
-    setOtpSent(true);
-    setOtpCode("");
-    setMessage("Enter the 6-digit code from your email.");
-  }
-
-  async function verifyOtp() {
-    setAuthBusy(true);
-    const result = await auth.verifyEmailOtp(profile.email, otpCode);
-    setAuthBusy(false);
-    if (result.error) {
-      setMessage(result.error);
-      return;
-    }
-    setOtpSent(false);
-    setOtpCode("");
-    setMessage("Signed in.");
-  }
 
   async function submitPasswordChange() {
     if (!newPassword || !confirmPassword) {
@@ -144,8 +118,6 @@ export function ProfileHubPage() {
       return;
     }
     setProfile({ ...EMPTY_PROFILE });
-    setOtpSent(false);
-    setOtpCode("");
     setMessage("Account deleted.");
   }
 
@@ -172,7 +144,7 @@ export function ProfileHubPage() {
         </button>
         <header className="hub-intro">
           <h1>Target Lists</h1>
-          <p>Favorites and named target lists.</p>
+          <p>Favorites and named observing lists.</p>
         </header>
         <ListsPanel />
       </div>
@@ -202,7 +174,7 @@ export function ProfileHubPage() {
         </button>
         <header className="hub-intro">
           <h1>Locations</h1>
-          <p>Observing sites for Tonight altitude, moon, and weather.</p>
+          <p>Saved observing sites.</p>
         </header>
         <LocationsPanel />
       </div>
@@ -217,44 +189,8 @@ export function ProfileHubPage() {
         </button>
         <header className="hub-intro">
           <h1>Catalogue</h1>
-          <p>
-            By default Tonight uses the popular core list (Messier, NGC, IC, Sharpless, …) and hides tiny components of
-            larger objects.
-          </p>
+          <p>Extended catalogue and component objects are toggled in Tonight setup.</p>
         </header>
-        <div className="hub-card" style={{ display: "grid", gap: 14 }}>
-          <label className="field profile-pref">
-            <input
-              type="checkbox"
-              checked={planner.includeExtendedCatalogue}
-              onChange={(event) => planner.setIncludeExtendedCatalogue(event.target.checked)}
-            />
-            <span>
-              Include extended catalogue
-              <small>Adds ~19k fainter objects. Slower to score.</small>
-            </span>
-          </label>
-          <label className="field profile-pref">
-            <input
-              type="checkbox"
-              checked={planner.includeComponentObjects}
-              onChange={(event) => planner.setIncludeComponentObjects(event.target.checked)}
-            />
-            <span>
-              Include component objects
-              <small>Shows letter-suffix pieces such as NGC4676A.</small>
-            </span>
-          </label>
-        </div>
-        <p className="note">
-          Ranking prefers Messier, then NGC, IC, Sharpless when nights are otherwise similar. Catalogue size:{" "}
-          {planner.catalogue ? planner.catalogue.length : "…"}
-          {planner.includeExtendedCatalogue
-            ? planner.extendedReady
-              ? " including extended."
-              : " (extended still loading)."
-            : " · core only."}
-        </p>
       </div>
     );
   }
@@ -267,10 +203,10 @@ export function ProfileHubPage() {
         </button>
         <header className="hub-intro">
           <h1>Subscription</h1>
+          <p>Plan and billing.</p>
         </header>
-        <div className="hub-card" style={{ display: "grid", gap: 8 }}>
-          <strong>Free</strong>
-          <p style={{ margin: 0, color: "var(--muted)" }}>
+        <div className="hub-card">
+          <p className="note">
             Tonight planning, framing, and local target lists are available now. Paid plans for cloud sync limits, multi-rig,
             and mosaic exports will land here.
           </p>
@@ -289,6 +225,63 @@ export function ProfileHubPage() {
           <h1>{legalTitle(section)}</h1>
         </header>
         <LegalPage id={section} />
+      </div>
+    );
+  }
+
+  const aboutBlock = (
+    <section className="about-section" aria-labelledby="about-heading">
+      <header className="hub-intro">
+        <h2 id="about-heading">About</h2>
+        <p>
+          {APP_NAME} · v{APP_VERSION}. {APP_TAGLINE}
+        </p>
+      </header>
+      <div className="hub-card about-card">
+        <p className="about-publisher">Published by {COMPANY_SHORT_NAME}</p>
+        <ul className="hub-list about-links">
+          <HubNav title="About DeepSkyMate" detail="Version and product details" onSelect={() => setSection("about")} />
+          <HubNav title="Terms of use" detail="Acceptance, subscriptions, content, and liability" onSelect={() => setSection("terms")} />
+          <HubNav title="Privacy" detail="How we collect, use, and protect your data" onSelect={() => setSection("privacy")} />
+          <HubNav
+            title="Acknowledgements"
+            detail="Catalogue, sky, weather, and place data credits"
+            onSelect={() => setSection("acknowledgements")}
+          />
+        </ul>
+      </div>
+    </section>
+  );
+
+  if (auth.loading) {
+    return (
+      <div className="hub-page">
+        <header className="hub-intro">
+          <h1>Profile</h1>
+          <p className="note">Checking session…</p>
+        </header>
+        {aboutBlock}
+      </div>
+    );
+  }
+
+  if (!auth.user) {
+    return (
+      <div className="hub-page">
+        <header className="hub-intro">
+          <h1>Profile</h1>
+          <p>Sign in to sync lists, gear, and subscription details across devices.</p>
+        </header>
+        <div className="hub-card profile-account" style={{ display: "grid", gap: 12, padding: 16 }}>
+          <button type="button" className="primary" onClick={() => setAuthOpen(true)}>
+            Sign in
+          </button>
+          <p className="note" style={{ margin: 0 }}>
+            Existing accounts use email and password. New accounts activate with a 6-digit email code.
+          </p>
+        </div>
+        {aboutBlock}
+        <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
       </div>
     );
   }
@@ -346,14 +339,7 @@ export function ProfileHubPage() {
                 </label>
                 <label className="field">
                   Email
-                  <input
-                    value={accountEmail}
-                    placeholder="you@example.com"
-                    type="email"
-                    autoComplete="email"
-                    readOnly={Boolean(auth.user)}
-                    onChange={(event) => updateProfile({ email: event.target.value })}
-                  />
+                  <input value={accountEmail} type="email" readOnly />
                 </label>
                 <label className="field">
                   Phone (optional)
@@ -368,63 +354,13 @@ export function ProfileHubPage() {
               </div>
             </div>
 
-            <div className="profile-auth-actions" style={{ display: "grid", gap: 10, marginTop: 4 }}>
-              <strong>Sign in</strong>
-              {!auth.configured ? (
-                <p className="note" style={{ margin: 0 }}>
-                  Supabase env keys are missing in this environment. Add NEXT_PUBLIC_SUPABASE_URL and
-                  NEXT_PUBLIC_SUPABASE_ANON_KEY, then restart the app.
-                </p>
-              ) : auth.loading ? (
-                <p className="note" style={{ margin: 0 }}>
-                  Checking session…
-                </p>
-              ) : auth.user ? (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                  <button type="button" className="ghost" onClick={() => void auth.signOut()}>
-                    Sign out
-                  </button>
-                  <button type="button" className="ghost" disabled={deleteBusy} onClick={() => void deleteAccount()}>
-                    {deleteBusy ? "Deleting…" : "Delete account"}
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p className="note" style={{ margin: 0 }}>
-                    Enter your email above, then send a 6-digit code.
-                  </p>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={authBusy || !profile.email.trim()}
-                    onClick={() => void sendOtp()}
-                  >
-                    {authBusy ? "Sending…" : otpSent ? "Resend code" : "Send sign-in code"}
-                  </button>
-                  {otpSent ? (
-                    <>
-                      <label className="field">
-                        6-digit code
-                        <input
-                          value={otpCode}
-                          placeholder="123456"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className="primary"
-                        disabled={authBusy || otpCode.replace(/\D/g, "").length !== 6}
-                        onClick={() => void verifyOtp()}
-                      >
-                        {authBusy ? "Verifying…" : "Verify and sign in"}
-                      </button>
-                    </>
-                  ) : null}
-                </>
-              )}
+            <div className="profile-auth-actions" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <button type="button" className="ghost" onClick={() => void auth.signOut()}>
+                Sign out
+              </button>
+              <button type="button" className="ghost" disabled={deleteBusy} onClick={() => void deleteAccount()}>
+                {deleteBusy ? "Deleting…" : "Delete account"}
+              </button>
             </div>
 
             <div className="profile-password">
@@ -471,11 +407,6 @@ export function ProfileHubPage() {
                   >
                     {passwordBusy ? "Updating…" : "Update password"}
                   </button>
-                  {!auth.user ? (
-                    <p className="note" style={{ margin: 0 }}>
-                      Sign in first to change your account password.
-                    </p>
-                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -498,27 +429,7 @@ export function ProfileHubPage() {
         <HubNav title="Subscription" detail="Plan and billing" onSelect={() => setSection("subscription")} />
       </ul>
 
-      <section className="about-section" aria-labelledby="about-heading">
-        <header className="hub-intro">
-          <h2 id="about-heading">About</h2>
-          <p>
-            {APP_NAME} · v{APP_VERSION}. {APP_TAGLINE}
-          </p>
-        </header>
-        <div className="hub-card about-card">
-          <p className="about-publisher">Published by {COMPANY_SHORT_NAME}</p>
-          <ul className="hub-list about-links">
-            <HubNav title="About DeepSkyMate" detail="Version and product details" onSelect={() => setSection("about")} />
-            <HubNav title="Terms of use" detail="Acceptance, subscriptions, content, and liability" onSelect={() => setSection("terms")} />
-            <HubNav title="Privacy" detail="How we collect, use, and protect your data" onSelect={() => setSection("privacy")} />
-            <HubNav
-              title="Acknowledgements"
-              detail="Catalogue, sky, weather, and place data credits"
-              onSelect={() => setSection("acknowledgements")}
-            />
-          </ul>
-        </div>
-      </section>
+      {aboutBlock}
     </div>
   );
 }
