@@ -10,13 +10,13 @@ _Last refreshed: 2026-12-07 (auto)_
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-12-07** | `b66be20` — Align store publish plan with freemium ads and web Pro billing. |
+| Latest commit (as of refresh) | **2026-12-07** | `0247c6d` — Sync pnpm lockfile for @sentry/react-native. |
 | Calendar span | **26 days** (2026-11-12 → 2026-12-07) | First → latest commit date |
 | Days with commits | **12** | Unique `git log` dates |
-| Total commits on `main` | **48** | `git rev-list --count HEAD` |
+| Total commits on `main` | **50** | `git rev-list --count HEAD` |
 | Source files counted | **256** | `apps/` + `packages/` |
 | Current source LOC | **~52,186** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+75,237 / -7,713** (net ~**+67,524**) | `git log --numstat` |
+| Git churn (all history) | **+75,883 / -7,806** (net ~**+68,077**) | `git log --numstat` |
 | Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
@@ -36,7 +36,7 @@ _Last refreshed: 2026-12-07 (auto)_
 | 2026-11-28 | 1 |
 | 2026-12-02 | 1 |
 | 2026-12-06 | 8 |
-| 2026-12-07 | 6 |
+| 2026-12-07 | 8 |
 
 ### Authors
 
@@ -44,7 +44,7 @@ _Last refreshed: 2026-12-07 (auto)_
 |--------|--------:|
 | Cursor Agent | 31 |
 | itsardnepu | 17 |
-| Auspico Labs | 14 |
+| Auspico Labs | 16 |
 | evzipmarketing | 13 |
 
 ---
