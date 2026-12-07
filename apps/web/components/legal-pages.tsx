@@ -117,23 +117,25 @@ function TermsPage() {
 
       <h3>2. Accounts, subscriptions, and payments</h3>
       <p>
-        {APP_NAME} is intended to operate under a freemium model: core tonight planning features are available without
-        charge, and advanced features or higher limits may be offered under a paid plan when billing is enabled.
+        {APP_NAME} uses a freemium model: guests can use Tonight planning; a free signed-in account unlocks lists,
+        equipment, and locations; advanced planner modules and imaging plans require a one-time <strong>Pro</strong>{" "}
+        unlock.
       </p>
       <p>
-        <strong>Billing.</strong> When subscriptions launch, they will be billed in advance through third-party payment
-        gateways. We do not store full payment card numbers on our servers and assume no liability for gateway failures,
-        breaches, or billing errors beyond what applicable law requires.
+        <strong>Billing.</strong> Pro is purchased on our website through third-party payment gateways (for example
+        Razorpay in India and Stripe elsewhere). The mobile app does not process card payments in-app and may open the
+        web billing page instead. We do not store full payment card numbers on our servers and assume no liability for
+        gateway failures, breaches, or billing errors beyond what applicable law requires.
       </p>
       <p>
-        <strong>Refunds.</strong> Unless a specific offer states otherwise, you may request a full refund of a
-        subscription payment within 30 days of the transaction by emailing{" "}
+        <strong>Refunds.</strong> Unless a specific offer states otherwise, you may request a full refund of a Pro
+        payment within 30 days of the transaction by emailing{" "}
         <a href={`mailto:${COMPANY_EMAIL}`}>{COMPANY_EMAIL}</a> with the email used for payment. Verified refunds are
         returned to the original payment method within a reasonable processing window.
       </p>
       <p>
-        <strong>Plan changes.</strong> We may modify features, limits, and pricing. Material changes to paid tiers will be
-        announced with reasonable advance notice when practical so you can cancel before renewal if you disagree.
+        <strong>Plan changes.</strong> We may modify features, limits, and pricing. Material changes to paid offerings
+        will be announced with reasonable advance notice when practical.
       </p>
       <p>
         <strong>Communications.</strong> If you create an account, we may send essential service and security messages.
@@ -316,14 +318,20 @@ function PrivacyPage() {
         policies.
       </p>
       <p>
-        <strong>Payments &amp; communications (when enabled).</strong> If paid plans or transactional email launch, secure
-        payment gateways and email delivery services will process only what is required. We do not store full payment card
-        numbers on our servers.
+        <strong>Payments &amp; communications.</strong> When you buy Pro or receive transactional email, secure payment
+        gateways and email delivery services process only what is required. We do not store full payment card numbers on
+        our servers.
       </p>
       <p>
-        <strong>Analytics, security &amp; support.</strong> The current web build does not include a marketing analytics
-        SDK. We may use aggregated usage metrics, automated error tracking, and support tools later to keep the service
-        reliable. If we add analytics that identify you, we will update this notice and seek any required consent.
+        <strong>Advertising.</strong> Free and guest experiences may show third-party ads (for example Google AdMob). Ad
+        networks may collect device and usage signals under their own policies to deliver and measure ads. Pro unlocks
+        are intended to reduce or remove ads.
+      </p>
+      <p>
+        <strong>Analytics, security &amp; support.</strong> We do not use a marketing analytics SDK by default. We may use
+        automated crash and error reporting (for example Sentry) and aggregated operational metrics to keep the service
+        reliable. Those tools may receive device, app version, and stack-trace data. If we add analytics that identify you
+        for marketing, we will update this notice and seek any required consent.
       </p>
       <p>
         <strong>Legal compliance.</strong> We may disclose information if required by law, court order, or regulation, or

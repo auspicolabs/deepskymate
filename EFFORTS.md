@@ -10,13 +10,13 @@ _Last refreshed: 2026-12-07 (auto)_
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-12-07** | `61b6608` — Start Phase 5 admin dashboard with ads, users, revenue, and flags. |
+| Latest commit (as of refresh) | **2026-12-07** | `2a7e6f1` — Ship Phase 5–6 admin RBAC, legal routes, sync, and API health. |
 | Calendar span | **26 days** (2026-11-12 → 2026-12-07) | First → latest commit date |
 | Days with commits | **12** | Unique `git log` dates |
-| Total commits on `main` | **46** | `git rev-list --count HEAD` |
+| Total commits on `main` | **47** | `git rev-list --count HEAD` |
 | Source files counted | **256** | `apps/` + `packages/` |
-| Current source LOC | **~52,136** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+71,974 / -7,096** (net ~**+64,878**) | `git log --numstat` |
+| Current source LOC | **~52,144** | Line count under `apps/` + `packages/` |
+| Git churn (all history) | **+75,115 / -7,634** (net ~**+67,481**) | `git log --numstat` |
 | Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
@@ -36,7 +36,7 @@ _Last refreshed: 2026-12-07 (auto)_
 | 2026-11-28 | 1 |
 | 2026-12-02 | 1 |
 | 2026-12-06 | 8 |
-| 2026-12-07 | 4 |
+| 2026-12-07 | 5 |
 
 ### Authors
 
@@ -44,8 +44,8 @@ _Last refreshed: 2026-12-07 (auto)_
 |--------|--------:|
 | Cursor Agent | 31 |
 | itsardnepu | 17 |
+| Auspico Labs | 13 |
 | evzipmarketing | 13 |
-| Auspico Labs | 12 |
 
 ---
 
@@ -53,15 +53,15 @@ _Last refreshed: 2026-12-07 (auto)_
 
 | Area | Approx. lines |
 |------|-------------:|
-| `apps/web` | 25,023 |
+| `apps/web` | 25,031 |
 | `apps/mobile` | 15,870 |
 | `packages/core` | 7,333 |
 | `packages/data` | 3,910 |
-| **Total** | **~52,136** |
+| **Total** | **~52,144** |
 
 | Extension | Approx. lines |
 |-----------|-------------:|
-| `.tsx` | 28,356 |
+| `.tsx` | 28,364 |
 | `.ts` | 18,389 |
 | `.css` | 4,963 |
 | `.json` | 274 |
