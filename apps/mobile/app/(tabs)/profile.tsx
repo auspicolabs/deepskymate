@@ -7,6 +7,7 @@ import { Field, GhostButton, OfflineBanner, PrimaryButton, useThemeStyles } from
 import { useNetworkOnline } from "@/hooks/use-network";
 import { APP_NAME, APP_TAGLINE, APP_VERSION, COMPANY_SHORT_NAME } from "@/lib/app-meta";
 import { getApiBase } from "@/lib/api";
+import { pullProfileFromCloud, pushProfileToCloud, syncAccountCloud } from "@/lib/cloud-sync";
 import { EMPTY_PROFILE, loadProfile, saveProfile, type LocalProfile } from "@/lib/storage";
 import { useAuth } from "@/state/auth-context";
 import { useEntitlement } from "@/state/entitlement-context";
@@ -41,7 +42,7 @@ export default function ProfileScreen() {
   }
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
-  const [accountOpen, setAccountOpen] = useState(true);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
@@ -90,10 +91,18 @@ export default function ProfileScreen() {
   function updateProfile(patch: Partial<LocalProfile>) {
     setProfile((current) => {
       const next = { ...current, ...patch };
-      void saveProfile(next);
+      void saveProfile(next).then(() => pushProfileToCloud(next));
       return next;
     });
   }
+
+  useEffect(() => {
+    if (!auth.user) return;
+    void syncAccountCloud().then(async () => {
+      const remote = await pullProfileFromCloud();
+      if (remote) setProfile(remote);
+    });
+  }, [auth.user?.id]);
 
   function savePhone() {
     setPhoneBusy(true);

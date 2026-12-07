@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { grantProLifetime } from "@/lib/billing/grant";
 import { getServiceSupabase } from "@/lib/supabase-admin";
 
@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  const denied = await requireAdmin(request);
+  const denied = await requirePermission(request, "admin.billing");
   if (denied) return denied;
 
   const body = (await request.json()) as { userId?: string; email?: string; revoke?: boolean };

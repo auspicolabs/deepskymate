@@ -72,8 +72,8 @@ function FlagsBody() {
           Description
           <input value={description} onChange={(e) => setDescription(e.target.value)} style={input} />
         </label>
-        <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}>
-          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <label style={checkLabel}>
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} style={checkbox} />
           Enabled
         </label>
         {message ? <p style={{ margin: 0, color: "#9fd9e8" }}>{message}</p> : null}
@@ -129,5 +129,21 @@ const primaryBtn: CSSProperties = {
   background: "#7ad0e7",
   color: "#0a5566",
   fontWeight: 600,
+  cursor: "pointer",
+};
+const checkLabel: CSSProperties = {
+  display: "inline-flex",
+  gap: 8,
+  alignItems: "center",
+  fontSize: 14,
+  lineHeight: 1.3,
+  cursor: "pointer",
+};
+const checkbox: CSSProperties = {
+  width: 14,
+  height: 14,
+  margin: 0,
+  padding: 0,
+  accentColor: "#7ad0e7",
   cursor: "pointer",
 };

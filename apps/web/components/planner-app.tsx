@@ -7,6 +7,7 @@ import { PlannerHubPage } from "./planner-hub";
 import { ProfileHubPage } from "./profile-hub";
 import { PlannerProvider } from "./planner-context";
 import { COPYRIGHT_LINE } from "@/lib/app-meta";
+import { initWebSentry } from "@/lib/sentry";
 import { usePlanner } from "@/lib/use-planner";
 
 export type AppTab = "tonight" | "planner" | "profile";
@@ -14,6 +15,10 @@ export type AppTab = "tonight" | "planner" | "profile";
 export function PlannerApp() {
   const planner = usePlanner();
   const [tab, setTab] = useState<AppTab>("tonight");
+
+  useEffect(() => {
+    initWebSentry();
+  }, []);
 
   useEffect(() => {
     function onOpenPlan() {
@@ -65,6 +70,11 @@ export function PlannerApp() {
               {tab === "profile" ? <ProfileHubPage /> : null}
             </main>
             <footer className="app-footer">
+              <p className="app-footer-links">
+                <a href="/privacy">Privacy</a>
+                <span aria-hidden>·</span>
+                <a href="/terms">Terms</a>
+              </p>
               <p>{COPYRIGHT_LINE}</p>
             </footer>
           </div>

@@ -110,6 +110,22 @@ export function ListsProvider({ children }: { children: ReactNode }) {
     }
   }, [state.favorites, state.lists]);
 
+  useEffect(() => {
+    if (!hydrated || !supabaseConfigured || !supabase) return;
+    let cancelled = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled && data.session?.user) void syncNow();
+    });
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (cancelled) return;
+      if (event === "SIGNED_IN" && session?.user) void syncNow();
+    });
+    return () => {
+      cancelled = true;
+      data.subscription.unsubscribe();
+    };
+  }, [hydrated, syncNow]);
+
   const value = useMemo<ListsContextValue>(
     () => ({
       favorites: state.favorites,

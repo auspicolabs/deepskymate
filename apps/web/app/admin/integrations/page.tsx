@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { AdminChrome } from "@/components/admin-chrome";
 
 type Status = {
   configured: boolean;
@@ -12,27 +13,24 @@ type Status = {
 };
 
 export default function IntegrationsAdminPage() {
-  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
-  const [token, setToken] = useState("");
+  return (
+    <AdminChrome title="Integrations">
+      <IntegrationsBody />
+    </AdminChrome>
+  );
+}
+
+function IntegrationsBody() {
   const [status, setStatus] = useState<Status | null>(null);
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const response = await fetch("/api/admin/session");
-      const body = (await response.json()) as { authenticated?: boolean };
-      setAuthenticated(Boolean(body.authenticated));
-      if (body.authenticated) await loadStatus();
-    })();
-  }, []);
-
   async function loadStatus() {
     const response = await fetch("/api/admin/panchang");
     if (!response.ok) {
-      setAuthenticated(false);
+      setMessage("Failed to load integration status.");
       return;
     }
     const body = (await response.json()) as Status;
@@ -40,34 +38,9 @@ export default function IntegrationsAdminPage() {
     setBaseUrl(body.baseUrl ?? "");
   }
 
-  async function onLogin(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage(null);
-    try {
-      const response = await fetch("/api/admin/session", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
-      const body = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        setMessage(body.error ?? "Sign-in failed.");
-        return;
-      }
-      setAuthenticated(true);
-      setToken("");
-      await loadStatus();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onLogout() {
-    await fetch("/api/admin/session", { method: "DELETE" });
-    setAuthenticated(false);
-    setStatus(null);
-  }
+  useEffect(() => {
+    void loadStatus();
+  }, []);
 
   async function onSave(event: FormEvent) {
     event.preventDefault();
@@ -121,55 +94,15 @@ export default function IntegrationsAdminPage() {
     }
   }
 
-  if (authenticated === null) {
-    return <p style={{ opacity: 0.75 }}>Checking admin session…</p>;
-  }
-
-  if (!authenticated) {
-    return (
-      <form onSubmit={onLogin} style={cardStyle}>
-        <h2 style={headingStyle}>Sign in</h2>
-        <p style={helpStyle}>Use the server `ADMIN_DASHBOARD_TOKEN`. It is never shipped in the mobile app.</p>
-        <label style={labelStyle}>
-          Admin token
-          <input
-            type="password"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            autoComplete="current-password"
-            style={inputStyle}
-            required
-          />
-        </label>
-        {message ? <p style={errorStyle}>{message}</p> : null}
-        <button type="submit" disabled={busy} style={buttonStyle}>
-          Continue
-        </button>
-      </form>
-    );
-  }
-
   return (
     <div style={{ display: "grid", gap: "1.25rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", alignItems: "center" }}>
-        <div>
-          <h2 style={{ ...headingStyle, margin: 0 }}>Integrations</h2>
-          <p style={{ ...helpStyle, margin: "0.35rem 0 0" }}>Panchang engine for night and moon planning windows.</p>
-        </div>
-        <button type="button" onClick={() => void onLogout()} style={ghostButtonStyle}>
-          Sign out
-        </button>
-      </div>
+      <p style={{ ...helpStyle, margin: 0 }}>Panchang engine for night and moon planning windows.</p>
 
       <form onSubmit={onSave} style={cardStyle}>
         <h3 style={{ margin: "0 0 0.75rem", fontSize: "1.05rem" }}>Panchang engine</h3>
         <p style={helpStyle}>
           Status:{" "}
-          {status?.configured ? (
-            <strong>configured</strong>
-          ) : (
-            <strong>not configured</strong>
-          )}
+          {status?.configured ? <strong>configured</strong> : <strong>not configured</strong>}
           {status?.source && status.source !== "none" ? ` (via ${status.source})` : null}
           {status?.apiKeyHint ? ` · key ${status.apiKeyHint}` : null}
         </p>
@@ -196,7 +129,9 @@ export default function IntegrationsAdminPage() {
             required={!status?.apiKeyConfigured}
           />
         </label>
-        {message ? <p style={message.includes("Connected") || message.startsWith("Saved") ? okStyle : errorStyle}>{message}</p> : null}
+        {message ? (
+          <p style={message.includes("Connected") || message.startsWith("Saved") ? okStyle : errorStyle}>{message}</p>
+        ) : null}
         <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
           <button type="submit" disabled={busy} style={buttonStyle}>
             Save
@@ -217,12 +152,6 @@ const cardStyle: CSSProperties = {
   padding: "1.25rem 1.35rem",
   display: "grid",
   gap: "0.85rem",
-};
-
-const headingStyle: CSSProperties = {
-  margin: 0,
-  fontFamily: "var(--font-display), Georgia, serif",
-  fontSize: "1.35rem",
 };
 
 const helpStyle: CSSProperties = {
@@ -253,8 +182,8 @@ const buttonStyle: CSSProperties = {
   border: 0,
   borderRadius: 999,
   padding: "0.65rem 1.1rem",
-  background: "#c9a45c",
-  color: "#1a1408",
+  background: "#7ad0e7",
+  color: "#0a5566",
   fontWeight: 600,
   cursor: "pointer",
 };

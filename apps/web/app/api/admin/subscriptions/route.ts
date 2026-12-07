@@ -1,11 +1,11 @@
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { getServiceSupabase } from "@/lib/supabase-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
-  const denied = await requireAdmin(request);
+  const denied = await requirePermission(request, "admin.subscriptions");
   if (denied) return denied;
   const supabase = getServiceSupabase();
   if (!supabase) return Response.json({ error: "Supabase is not configured." }, { status: 503 });

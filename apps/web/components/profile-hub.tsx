@@ -15,6 +15,7 @@ import {
   APP_VERSION,
   COMPANY_SHORT_NAME,
 } from "@/lib/app-meta";
+import { pullProfileFromCloud, pushProfileToCloud, syncAccountCloud } from "@/lib/cloud-sync";
 import { EMPTY_PROFILE, loadProfile, saveProfile, type LocalProfile } from "@/lib/storage";
 import { formatPlanPrice } from "@dss/core";
 import { useEntitlement } from "@/lib/use-entitlement";
@@ -38,7 +39,7 @@ export function ProfileHubPage() {
   const [section, setSection] = useState<ProfileSection>("home");
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
-  const [accountOpen, setAccountOpen] = useState(true);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
@@ -90,9 +91,18 @@ export function ProfileHubPage() {
     setProfile((current) => {
       const next = { ...current, ...patch };
       saveProfile(next);
+      void pushProfileToCloud(next);
       return next;
     });
   }
+
+  useEffect(() => {
+    if (!auth.user) return;
+    void syncAccountCloud().then(async () => {
+      const remote = await pullProfileFromCloud();
+      if (remote) setProfile(remote);
+    });
+  }, [auth.user?.id]);
 
   function savePhone() {
     setPhoneBusy(true);

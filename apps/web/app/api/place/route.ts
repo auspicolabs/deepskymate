@@ -1,4 +1,5 @@
 import { isValidTimeZone } from "@dss/core";
+import { withPublicApiGuard } from "@/lib/api-guard";
 import { corsPreflight, withCors } from "@/lib/cors";
 
 export const runtime = "nodejs";
@@ -13,26 +14,29 @@ const cache = new Map<string, CacheEntry>();
 const HOUR = 60 * 60 * 1000;
 
 export async function GET(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  const latitude = Number(url.searchParams.get("lat"));
-  const longitude = Number(url.searchParams.get("lon"));
-  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-    return withCors(Response.json({ error: "Latitude is out of range." }, { status: 400 }));
-  }
-  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-    return withCors(Response.json({ error: "Longitude is out of range." }, { status: 400 }));
-  }
+  return withPublicApiGuard(request, "place", async () => {
+    const url = new URL(request.url);
+    const latitude = Number(url.searchParams.get("lat"));
+    const longitude = Number(url.searchParams.get("lon"));
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      return withCors(Response.json({ error: "Latitude is out of range." }, { status: 400 }));
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      return withCors(Response.json({ error: "Longitude is out of range." }, { status: 400 }));
+    }
 
-  const key = `${latitude.toFixed(2)}|${longitude.toFixed(2)}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < HOUR) {
-    return withCors(Response.json({ name: hit.name, latitude, longitude, timezone: hit.timezone }));
-  }
+    const key = `${latitude.toFixed(2)}|${longitude.toFixed(2)}`;
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < HOUR) {
+      return withCors(Response.json({ name: hit.name, latitude, longitude, timezone: hit.timezone }));
+    }
 
-  const timezone = await timezoneFromMeteo(latitude, longitude);
-  const name = (await nameFromNominatim(latitude, longitude)) ?? `${latitude.toFixed(2)}°, ${longitude.toFixed(2)}°`;
-  cache.set(key, { at: Date.now(), name, timezone });
-  return withCors(Response.json({ name, latitude, longitude, timezone }));
+    const timezone = await timezoneFromMeteo(latitude, longitude);
+    const name =
+      (await nameFromNominatim(latitude, longitude)) ?? `${latitude.toFixed(2)}°, ${longitude.toFixed(2)}°`;
+    cache.set(key, { at: Date.now(), name, timezone });
+    return withCors(Response.json({ name, latitude, longitude, timezone }));
+  });
 }
 
 async function timezoneFromMeteo(latitude: number, longitude: number): Promise<string> {

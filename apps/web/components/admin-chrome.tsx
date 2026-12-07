@@ -1,20 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 
 const NAV = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/users", label: "Users" },
-  { href: "/admin/subscriptions", label: "Subscriptions" },
-  { href: "/admin/ads", label: "Ads" },
-  { href: "/admin/billing", label: "Billing" },
-  { href: "/admin/revenue", label: "Revenue" },
-  { href: "/admin/content", label: "Content" },
-  { href: "/admin/flags", label: "Flags" },
-  { href: "/admin/integrations", label: "Integrations" },
+  { href: "/admin", label: "Dashboard", permission: "admin.dashboard" },
+  { href: "/admin/users", label: "Users", permission: "admin.users" },
+  { href: "/admin/team", label: "Team", permission: "admin.team" },
+  { href: "/admin/roles", label: "Roles", permission: "admin.roles" },
+  { href: "/admin/subscriptions", label: "Subscriptions", permission: "admin.subscriptions" },
+  { href: "/admin/ads", label: "Ads", permission: "admin.ads" },
+  { href: "/admin/billing", label: "Billing", permission: "admin.billing" },
+  { href: "/admin/revenue", label: "Revenue", permission: "admin.revenue" },
+  { href: "/admin/content", label: "Content", permission: "admin.content" },
+  { href: "/admin/flags", label: "Flags", permission: "admin.flags" },
+  { href: "/admin/integrations", label: "Integrations", permission: "admin.integrations" },
 ] as const;
+
+type SessionState = {
+  authenticated: boolean;
+  mode: "owner" | "team" | null;
+  role: string | null;
+  email: string | null;
+  permissions: string[];
+};
 
 export function AdminChrome({
   title,
@@ -24,16 +34,41 @@ export function AdminChrome({
   children: ReactNode | ((helpers: { authenticated: boolean }) => ReactNode);
 }) {
   const pathname = usePathname();
-  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const router = useRouter();
+  const [session, setSession] = useState<SessionState | null>(null);
+  const [loginMode, setLoginMode] = useState<"team" | "owner">("team");
   const [token, setToken] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const authenticated = session?.authenticated === true;
+  const permissions = session?.permissions ?? [];
+
+  const visibleNav = useMemo(
+    () => NAV.filter((item) => permissions.includes(item.permission)),
+    [permissions],
+  );
+
+  const requiredPermission = useMemo(() => {
+    const match = NAV.find(
+      (item) => pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`)),
+    );
+    return match?.permission ?? "admin.dashboard";
+  }, [pathname]);
 
   useEffect(() => {
     void (async () => {
       const response = await fetch("/api/admin/session");
-      const body = (await response.json()) as { authenticated?: boolean };
-      setAuthenticated(Boolean(body.authenticated));
+      const body = (await response.json()) as SessionState;
+      setSession({
+        authenticated: Boolean(body.authenticated),
+        mode: body.mode ?? null,
+        role: body.role ?? null,
+        email: body.email ?? null,
+        permissions: body.permissions ?? [],
+      });
     })();
   }, []);
 
@@ -45,15 +80,22 @@ export function AdminChrome({
       const response = await fetch("/api/admin/session", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify(loginMode === "owner" ? { token } : { email, password }),
       });
-      const body = (await response.json()) as { error?: string };
+      const body = (await response.json()) as SessionState & { error?: string };
       if (!response.ok) {
         setMessage(body.error ?? "Sign-in failed.");
         return;
       }
-      setAuthenticated(true);
+      setSession({
+        authenticated: true,
+        mode: body.mode ?? (loginMode === "owner" ? "owner" : "team"),
+        role: body.role ?? null,
+        email: body.email ?? null,
+        permissions: body.permissions ?? [],
+      });
       setToken("");
+      setPassword("");
     } finally {
       setBusy(false);
     }
@@ -61,58 +103,206 @@ export function AdminChrome({
 
   async function onLogout() {
     await fetch("/api/admin/session", { method: "DELETE" });
-    setAuthenticated(false);
+    setSession({ authenticated: false, mode: null, role: null, email: null, permissions: [] });
   }
 
+  const canViewPage = authenticated && permissions.includes(requiredPermission);
+
   return (
-    <div style={{ display: "grid", gap: 18 }}>
-      <nav style={navStyle} aria-label="Admin sections">
-        {NAV.map((item) => {
-          const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
-          return (
-            <Link key={item.href} href={item.href} style={active ? navLinkActive : navLink}>
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: "1.35rem" }}>{title}</h2>
+    <div className="admin-shell" style={shell}>
+      <aside className="admin-sidebar" style={sidebar} aria-label="Admin sections">
+        <p style={sideKicker}>Sections</p>
+        <nav style={navStyle}>
+          {(authenticated ? visibleNav : NAV).map((item) => {
+            const active =
+              pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={active ? "admin-nav-link is-active" : "admin-nav-link"}
+                style={active ? navLinkActive : navLink}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
         {authenticated ? (
-          <button type="button" onClick={() => void onLogout()} style={ghostBtn}>
-            Sign out
-          </button>
+          <>
+            <p style={{ ...muted, margin: "8px 0 0", fontSize: 12 }}>
+              {session?.mode === "owner" ? "Owner token" : session?.email || "Team member"}
+              {session?.role ? ` · ${session.role}` : ""}
+            </p>
+            <button type="button" onClick={() => void onLogout()} style={sideLogout}>
+              Sign out
+            </button>
+          </>
         ) : null}
+      </aside>
+
+      <div className="admin-main" style={main}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
+          <h2 style={{ margin: 0, fontSize: "1.35rem" }}>{title}</h2>
+        </div>
+
+        {session === null ? <p style={muted}>Checking session…</p> : null}
+
+        {session && !authenticated ? (
+          <form onSubmit={onLogin} style={card}>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                style={loginMode === "team" ? tabActive : tab}
+                onClick={() => setLoginMode("team")}
+              >
+                Team member
+              </button>
+              <button
+                type="button"
+                style={loginMode === "owner" ? tabActive : tab}
+                onClick={() => setLoginMode("owner")}
+              >
+                Owner token
+              </button>
+            </div>
+
+            {loginMode === "team" ? (
+              <>
+                <p style={{ ...muted, marginTop: 0 }}>
+                  Sign in with a team account that has a dashboard role (not a normal app-only user).
+                </p>
+                <label style={label}>
+                  Email
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    style={input}
+                    autoComplete="username"
+                    required
+                  />
+                </label>
+                <label style={label}>
+                  Password
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    style={input}
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <p style={{ ...muted, marginTop: 0 }}>Break-glass owner access via `ADMIN_DASHBOARD_TOKEN`.</p>
+                <label style={label}>
+                  Admin token
+                  <input
+                    type="password"
+                    value={token}
+                    onChange={(event) => setToken(event.target.value)}
+                    style={input}
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+              </>
+            )}
+
+            {message ? <p style={{ color: "#f0a8a0", margin: 0 }}>{message}</p> : null}
+            <button type="submit" disabled={busy} style={primaryBtn}>
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+        ) : null}
+
+        {authenticated && !canViewPage ? (
+          <div style={card}>
+            <p style={{ margin: 0 }}>You do not have permission to open this section.</p>
+            <button type="button" style={primaryBtn} onClick={() => router.push(visibleNav[0]?.href ?? "/admin")}>
+              Go to allowed section
+            </button>
+          </div>
+        ) : null}
+
+        {authenticated && canViewPage
+          ? typeof children === "function"
+            ? children({ authenticated })
+            : children
+          : null}
       </div>
-
-      {authenticated === null ? <p style={muted}>Checking session…</p> : null}
-
-      {authenticated === false ? (
-        <form onSubmit={onLogin} style={card}>
-          <p style={{ ...muted, marginTop: 0 }}>Use `ADMIN_DASHBOARD_TOKEN` from the server env.</p>
-          <label style={label}>
-            Admin token
-            <input
-              type="password"
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-              style={input}
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          {message ? <p style={{ color: "#f0a8a0", margin: 0 }}>{message}</p> : null}
-          <button type="submit" disabled={busy} style={primaryBtn}>
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      ) : null}
-
-      {authenticated ? (typeof children === "function" ? children({ authenticated }) : children) : null}
     </div>
   );
 }
+
+const shell: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "220px minmax(0, 1fr)",
+  gap: 20,
+  alignItems: "start",
+};
+
+const sidebar: CSSProperties = {
+  position: "sticky",
+  top: 16,
+  display: "grid",
+  gap: 10,
+  padding: 14,
+  borderRadius: 14,
+  border: "1px solid rgba(232,238,248,0.14)",
+  background: "rgba(10,16,28,0.55)",
+};
+
+const sideKicker: CSSProperties = {
+  margin: 0,
+  fontSize: 11,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+  opacity: 0.65,
+};
+
+const navStyle: CSSProperties = {
+  display: "grid",
+  gap: 4,
+};
+
+const navLink: CSSProperties = {
+  display: "block",
+  padding: "9px 12px",
+  borderRadius: 10,
+  border: "1px solid transparent",
+  color: "rgba(232,238,248,0.82)",
+  textDecoration: "none",
+  fontSize: 14,
+};
+
+const navLinkActive: CSSProperties = {
+  ...navLink,
+  borderColor: "rgba(122,208,231,0.4)",
+  color: "#7ad0e7",
+  background: "rgba(122,208,231,0.12)",
+  fontWeight: 600,
+};
+
+const sideLogout: CSSProperties = {
+  marginTop: 4,
+  padding: "8px 12px",
+  borderRadius: 10,
+  border: "1px solid rgba(232,238,248,0.22)",
+  background: "transparent",
+  color: "rgba(232,238,248,0.85)",
+  cursor: "pointer",
+  textAlign: "left",
+};
+
+const main: CSSProperties = {
+  display: "grid",
+  gap: 16,
+  minWidth: 0,
+};
 
 const muted: CSSProperties = { color: "rgba(232,238,248,0.72)", fontSize: 14, lineHeight: 1.45 };
 const card: CSSProperties = {
@@ -140,30 +330,17 @@ const primaryBtn: CSSProperties = {
   fontWeight: 600,
   cursor: "pointer",
 };
-const ghostBtn: CSSProperties = {
-  padding: "6px 10px",
-  borderRadius: 8,
-  border: "1px solid rgba(232,238,248,0.22)",
+const tab: CSSProperties = {
+  padding: "8px 12px",
+  borderRadius: 999,
+  border: "1px solid rgba(232,238,248,0.18)",
   background: "transparent",
-  color: "rgba(232,238,248,0.85)",
+  color: "rgba(232,238,248,0.8)",
   cursor: "pointer",
 };
-const navStyle: CSSProperties = {
-  display: "flex",
-  flexWrap: "wrap",
-  gap: 8,
-};
-const navLink: CSSProperties = {
-  padding: "6px 10px",
-  borderRadius: 999,
-  border: "1px solid rgba(232,238,248,0.16)",
-  color: "rgba(232,238,248,0.8)",
-  textDecoration: "none",
-  fontSize: 13,
-};
-const navLinkActive: CSSProperties = {
-  ...navLink,
-  borderColor: "rgba(122,208,231,0.55)",
-  color: "#7ad0e7",
+const tabActive: CSSProperties = {
+  ...tab,
+  borderColor: "rgba(122,208,231,0.45)",
   background: "rgba(122,208,231,0.12)",
+  color: "#7ad0e7",
 };

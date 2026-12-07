@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { AdminChrome } from "@/components/admin-chrome";
 
 type PlanRow = {
   plan_key: string;
@@ -23,8 +23,14 @@ type PromoRow = {
 };
 
 export default function AdminBillingPage() {
-  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
-  const [token, setToken] = useState("");
+  return (
+    <AdminChrome title="Billing">
+      <BillingBody />
+    </AdminChrome>
+  );
+}
+
+function BillingBody() {
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [promos, setPromos] = useState<PromoRow[]>([]);
   const [proInr, setProInr] = useState("500");
@@ -35,22 +41,13 @@ export default function AdminBillingPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const response = await fetch("/api/admin/session");
-      const body = (await response.json()) as { authenticated?: boolean };
-      setAuthenticated(Boolean(body.authenticated));
-      if (body.authenticated) await reload();
-    })();
-  }, []);
-
   async function reload() {
     const [plansRes, promosRes] = await Promise.all([
       fetch("/api/admin/billing/plans"),
       fetch("/api/admin/billing/promos"),
     ]);
     if (!plansRes.ok || !promosRes.ok) {
-      setAuthenticated(false);
+      setMessage("Failed to load billing data.");
       return;
     }
     const plansBody = (await plansRes.json()) as { plans?: PlanRow[] };
@@ -64,27 +61,9 @@ export default function AdminBillingPage() {
     }
   }
 
-  async function onLogin(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage(null);
-    try {
-      const response = await fetch("/api/admin/session", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
-      if (!response.ok) {
-        setMessage("Sign-in failed.");
-        return;
-      }
-      setAuthenticated(true);
-      setToken("");
-      await reload();
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    void reload();
+  }, []);
 
   async function saveProPrices(event: FormEvent) {
     event.preventDefault();
@@ -189,40 +168,10 @@ export default function AdminBillingPage() {
     }
   }
 
-  if (authenticated === null) return <p style={muted}>Checking session…</p>;
-
-  if (!authenticated) {
-    return (
-      <form onSubmit={onLogin} style={card}>
-        <h2 style={heading}>Admin sign-in</h2>
-        <p style={muted}>Use ADMIN_DASHBOARD_TOKEN.</p>
-        <input
-          style={input}
-          type="password"
-          value={token}
-          onChange={(event) => setToken(event.target.value)}
-          placeholder="Dashboard token"
-        />
-        <button style={button} disabled={busy || !token.trim()} type="submit">
-          Sign in
-        </button>
-        {message ? <p style={muted}>{message}</p> : null}
-      </form>
-    );
-  }
-
   return (
     <div style={{ display: "grid", gap: 18 }}>
-      <p style={muted}>
-        <Link href="/admin/integrations" style={{ color: "#9ecbff" }}>
-          Integrations
-        </Link>
-        {" · "}
-        Billing
-      </p>
-
       <form onSubmit={saveProPrices} style={card}>
-        <h2 style={heading}>Pro prices</h2>
+        <h3 style={heading}>Pro prices</h3>
         <label style={label}>
           INR (rupees)
           <input style={input} value={proInr} onChange={(event) => setProInr(event.target.value)} />
@@ -237,7 +186,7 @@ export default function AdminBillingPage() {
       </form>
 
       <form onSubmit={createPromo} style={card}>
-        <h2 style={heading}>New promo code</h2>
+        <h3 style={heading}>New promo code</h3>
         <label style={label}>
           Code
           <input style={input} value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} />
@@ -265,7 +214,7 @@ export default function AdminBillingPage() {
       </form>
 
       <form onSubmit={grantPro} style={card}>
-        <h2 style={heading}>Manual Pro grant</h2>
+        <h3 style={heading}>Manual Pro grant</h3>
         <label style={label}>
           User email
           <input style={input} value={grantEmail} onChange={(event) => setGrantEmail(event.target.value)} />

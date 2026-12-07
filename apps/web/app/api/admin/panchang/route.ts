@@ -1,18 +1,18 @@
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { getPanchangConfigStatus, savePanchangConfig, testPanchangConnection } from "@/lib/panchang-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
-  const denied = await requireAdmin(request);
+  const denied = await requirePermission(request, "admin.integrations");
   if (denied) return denied;
   const status = await getPanchangConfigStatus();
   return Response.json(status);
 }
 
 export async function PUT(request: Request): Promise<Response> {
-  const denied = await requireAdmin(request);
+  const denied = await requirePermission(request, "admin.integrations");
   if (denied) return denied;
   let body: { baseUrl?: string; apiKey?: string } = {};
   try {
@@ -33,7 +33,7 @@ export async function PUT(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const denied = await requireAdmin(request);
+  const denied = await requirePermission(request, "admin.integrations");
   if (denied) return denied;
   let body: { dateIso?: string; latitudeDeg?: number; longitudeDeg?: number; timeZone?: string } = {};
   try {

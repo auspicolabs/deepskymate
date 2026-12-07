@@ -28,10 +28,17 @@ export function ListsPanel() {
   return (
     <div className="lists-panel">
       <p className="note">
-        Favorites and named target lists stay in this browser. Star targets from Tonight detail, or add them to a target list there.
+        Favorites and named lists sync to your account when signed in. Star targets from Tonight detail, or add them to a
+        list there.
       </p>
 
       <div className="hub-card" style={{ display: "grid", gap: 10 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <button type="button" className="ghost" disabled={lists.syncing} onClick={() => void lists.syncNow()}>
+            {lists.syncing ? "Syncing…" : "Sync with account"}
+          </button>
+          {lists.syncError ? <span className="note">{lists.syncError}</span> : null}
+        </div>
         <label className="field">
           New target list
           <span className="list-create-row">

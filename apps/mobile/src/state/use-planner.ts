@@ -259,8 +259,8 @@ export function usePlanner() {
 
   useEffect(() => {
     if (!hydrated) return;
-    void saveSession({
-      version: 5,
+    const session = {
+      version: 5 as const,
       theme,
       locationId: locationReady ? site.id : "",
       customSite: locationReady ? site : undefined,
@@ -285,7 +285,21 @@ export function usePlanner() {
       activeRigId,
       includeExtendedCatalogue,
       includeComponentObjects,
+    };
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void saveSession(session).then(() => {
+      if (cancelled) return;
+      timer = setTimeout(() => {
+        void import("@/lib/cloud-sync").then(({ pushGearToCloud }) => {
+          void pushGearToCloud(session);
+        });
+      }, 1500);
     });
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [
     hydrated,
     theme,

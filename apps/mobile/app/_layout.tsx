@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { initMobileSentry } from "@/lib/sentry";
 import { AuthProvider } from "@/state/auth-context";
 import { EntitlementProvider } from "@/state/entitlement-context";
 import { ImagingPlansProvider } from "@/state/imaging-plans-context";
@@ -24,6 +26,10 @@ function RootNav() {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    initMobileSentry();
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
