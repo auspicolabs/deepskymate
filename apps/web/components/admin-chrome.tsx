@@ -108,49 +108,21 @@ export function AdminChrome({
 
   const canViewPage = authenticated && permissions.includes(requiredPermission);
 
-  return (
-    <div className="admin-shell" style={shell}>
-      <aside className="admin-sidebar" style={sidebar} aria-label="Admin sections">
-        <p style={sideKicker}>Sections</p>
-        <nav style={navStyle}>
-          {(authenticated ? visibleNav : NAV).map((item) => {
-            const active =
-              pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={active ? "admin-nav-link is-active" : "admin-nav-link"}
-                style={active ? navLinkActive : navLink}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        {authenticated ? (
-          <>
-            <p style={{ ...muted, margin: "8px 0 0", fontSize: 12 }}>
-              {session?.mode === "owner" ? "Owner token" : session?.email || "Team member"}
-              {session?.role ? ` · ${session.role}` : ""}
-            </p>
-            <button type="button" onClick={() => void onLogout()} style={sideLogout}>
-              Sign out
-            </button>
-          </>
-        ) : null}
-      </aside>
+  const brand = (
+    <header style={authenticated ? brandHeader : brandHeaderLogin}>
+      <p style={brandKicker}>DeepSkyMate</p>
+      <h1 style={brandTitle}>Admin</h1>
+    </header>
+  );
 
-      <div className="admin-main" style={main}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-          <h2 style={{ margin: 0, fontSize: "1.35rem" }}>{title}</h2>
-        </div>
-
-        {session === null ? <p style={muted}>Checking session…</p> : null}
-
-        {session && !authenticated ? (
+  if (!authenticated) {
+    return (
+      <div style={shellLoggedOut}>
+        {brand}
+        {session === null ? <p style={{ ...muted, textAlign: "center", margin: 0 }}>Checking session…</p> : null}
+        {session ? (
           <form onSubmit={onLogin} style={card}>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={loginTabs}>
               <button
                 type="button"
                 style={loginMode === "team" ? tabActive : tab}
@@ -163,15 +135,12 @@ export function AdminChrome({
                 style={loginMode === "owner" ? tabActive : tab}
                 onClick={() => setLoginMode("owner")}
               >
-                Owner token
+                Owner
               </button>
             </div>
 
             {loginMode === "team" ? (
               <>
-                <p style={{ ...muted, marginTop: 0 }}>
-                  Sign in with a team account that has a dashboard role (not a normal app-only user).
-                </p>
                 <label style={label}>
                   Email
                   <input
@@ -196,20 +165,17 @@ export function AdminChrome({
                 </label>
               </>
             ) : (
-              <>
-                <p style={{ ...muted, marginTop: 0 }}>Break-glass owner access via `ADMIN_DASHBOARD_TOKEN`.</p>
-                <label style={label}>
-                  Admin token
-                  <input
-                    type="password"
-                    value={token}
-                    onChange={(event) => setToken(event.target.value)}
-                    style={input}
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-              </>
+              <label style={label}>
+                Admin token
+                <input
+                  type="password"
+                  value={token}
+                  onChange={(event) => setToken(event.target.value)}
+                  style={input}
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
             )}
 
             {message ? <p style={{ color: "#f0a8a0", margin: 0 }}>{message}</p> : null}
@@ -218,31 +184,116 @@ export function AdminChrome({
             </button>
           </form>
         ) : null}
+      </div>
+    );
+  }
 
-        {authenticated && !canViewPage ? (
-          <div style={card}>
-            <p style={{ margin: 0 }}>You do not have permission to open this section.</p>
-            <button type="button" style={primaryBtn} onClick={() => router.push(visibleNav[0]?.href ?? "/admin")}>
-              Go to allowed section
-            </button>
+  return (
+    <div style={authenticatedWrap}>
+      {brand}
+      <div className="admin-shell" style={shell}>
+        <aside className="admin-sidebar" style={sidebar} aria-label="Admin sections">
+          <p style={sideKicker}>Sections</p>
+          <nav style={navStyle}>
+            {visibleNav.map((item) => {
+              const active =
+                pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={active ? "admin-nav-link is-active" : "admin-nav-link"}
+                  style={active ? navLinkActive : navLink}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <p style={{ ...muted, margin: "8px 0 0", fontSize: 12 }}>
+            {session?.mode === "owner" ? "Owner" : session?.email || "Team member"}
+            {session?.role ? ` · ${session.role}` : ""}
+          </p>
+          <button type="button" onClick={() => void onLogout()} style={sideLogout}>
+            Sign out
+          </button>
+        </aside>
+
+        <div className="admin-main" style={main}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
+            <h2 style={{ margin: 0, fontSize: "1.35rem" }}>{title}</h2>
           </div>
-        ) : null}
 
-        {authenticated && canViewPage
-          ? typeof children === "function"
-            ? children({ authenticated })
-            : children
-          : null}
+          {!canViewPage ? (
+            <div style={card}>
+              <p style={{ margin: 0 }}>You do not have permission to open this section.</p>
+              <button type="button" style={primaryBtn} onClick={() => router.push(visibleNav[0]?.href ?? "/admin")}>
+                Go to allowed section
+              </button>
+            </div>
+          ) : typeof children === "function" ? (
+            children({ authenticated })
+          ) : (
+            children
+          )}
+        </div>
       </div>
     </div>
   );
 }
+
+const authenticatedWrap: CSSProperties = {
+  maxWidth: 1180,
+  margin: "0 auto",
+  display: "grid",
+  gap: 24,
+};
 
 const shell: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "220px minmax(0, 1fr)",
   gap: 20,
   alignItems: "start",
+};
+
+const shellLoggedOut: CSSProperties = {
+  minHeight: "calc(100vh - 6rem)",
+  display: "grid",
+  alignContent: "center",
+  justifyItems: "center",
+  gap: 20,
+  width: "100%",
+  maxWidth: 400,
+  margin: "0 auto",
+};
+
+const brandHeader: CSSProperties = {
+  margin: 0,
+};
+
+const brandHeaderLogin: CSSProperties = {
+  margin: 0,
+  textAlign: "center",
+};
+
+const brandKicker: CSSProperties = {
+  margin: 0,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+  fontSize: 12,
+  opacity: 0.7,
+};
+
+const brandTitle: CSSProperties = {
+  margin: "0.35rem 0 0",
+  fontFamily: "var(--font-display), Georgia, serif",
+  fontSize: "1.85rem",
+};
+
+const loginTabs: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "1fr 1fr",
+  gap: 8,
 };
 
 const sidebar: CSSProperties = {
@@ -331,6 +382,7 @@ const primaryBtn: CSSProperties = {
   cursor: "pointer",
 };
 const tab: CSSProperties = {
+  width: "100%",
   padding: "8px 12px",
   borderRadius: 999,
   border: "1px solid rgba(232,238,248,0.18)",
