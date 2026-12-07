@@ -20,7 +20,6 @@
     "@react-native-community/netinfo": "12.0.1",
     "@supabase/supabase-js": "^2.97.0",
     "expo": "~58.0.26",
-    "expo-ads-admob": "^13.0.0",
     "expo-constants": "~58.0.16",
     "expo-linking": "~58.0.17",
     "expo-location": "~58.0.22",

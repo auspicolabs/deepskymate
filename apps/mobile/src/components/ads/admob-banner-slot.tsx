@@ -1,33 +1,39 @@
-"use client";
-
-import { AdMobBanner } from "expo-ads-admob";
 import type { StyleProp, ViewStyle } from "react-native";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useEntitlement } from "@/state/entitlement-context";
 import { useAdPlacement } from "./use-ad-placement";
 
+/**
+ * Banner slot for freemium ads.
+ *
+ * `expo-ads-admob` is incompatible with Expo Go (native module missing → crash on import).
+ * Until we ship a custom/dev client with AdMob, this component:
+ * - respects entitlement.adMode
+ * - fetches remote `ad_placements` config
+ * - renders nothing (safe no-op)
+ */
 export function AdMobBannerSlot({
   slotKey,
   style,
-  bannerSize = "smartBannerPortrait",
 }: {
   slotKey: string;
   style?: StyleProp<ViewStyle>;
-  bannerSize?: "banner" | "largeBanner" | "mediumRectangle" | "fullBanner" | "leaderboard" | "smartBannerPortrait" | "smartBannerLandscape";
+  bannerSize?:
+    | "banner"
+    | "largeBanner"
+    | "mediumRectangle"
+    | "fullBanner"
+    | "leaderboard"
+    | "smartBannerPortrait"
+    | "smartBannerLandscape";
 }) {
   const { entitlement } = useEntitlement();
-
-  // Pro tier (and any future adMode="none") should fully suppress ads.
-  if (entitlement.features.adMode !== "standard") return null;
-
+  const showAds = entitlement.features.adMode === "standard";
   const { unitId, loading } = useAdPlacement(slotKey);
-  if (loading) return null;
-  if (!unitId) return null;
 
-  return (
-    <View style={style}>
-      <AdMobBanner adUnitID={unitId} bannerSize={bannerSize} />
-    </View>
-  );
+  // Keep hooks above; only decide render after.
+  if (!showAds || loading || !unitId || Platform.OS === "web") return null;
+
+  // Native AdMob banner requires a custom build. Do not import expo-ads-admob here.
+  return <View style={[{ height: 0, overflow: "hidden" }, style]} accessibilityElementsHidden />;
 }
-
