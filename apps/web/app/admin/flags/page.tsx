@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { AdminChrome } from "@/components/admin-chrome";
+
+type FlagRow = {
+  key: string;
+  enabled: boolean;
+  description: string | null;
+};
+
+export default function AdminFlagsPage() {
+  return (
+    <AdminChrome title="Feature flags">
+      <FlagsBody />
+    </AdminChrome>
+  );
+}
+
+function FlagsBody() {
+  const [rows, setRows] = useState<FlagRow[]>([]);
+  const [key, setKey] = useState("");
+  const [description, setDescription] = useState("");
+  const [enabled, setEnabled] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function reload() {
+    const response = await fetch("/api/admin/flags");
+    if (!response.ok) {
+      setMessage("Failed to load flags.");
+      return;
+    }
+    const body = (await response.json()) as { flags?: FlagRow[] };
+    setRows(body.flags ?? []);
+  }
+
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function onSave(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/flags", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key, enabled, description }),
+      });
+      const body = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setMessage(body.error ?? "Save failed.");
+        return;
+      }
+      setMessage("Saved.");
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "grid", gap: 14 }}>
+      <form onSubmit={onSave} style={card}>
+        <label style={label}>
+          Key
+          <input value={key} onChange={(e) => setKey(e.target.value)} style={input} required />
+        </label>
+        <label style={label}>
+          Description
+          <input value={description} onChange={(e) => setDescription(e.target.value)} style={input} />
+        </label>
+        <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}>
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+          Enabled
+        </label>
+        {message ? <p style={{ margin: 0, color: "#9fd9e8" }}>{message}</p> : null}
+        <button type="submit" disabled={busy} style={primaryBtn}>
+          {busy ? "Saving…" : "Save flag"}
+        </button>
+      </form>
+      <div style={{ display: "grid", gap: 8 }}>
+        {rows.map((row) => (
+          <button
+            key={row.key}
+            type="button"
+            style={{ ...card, textAlign: "left", cursor: "pointer" }}
+            onClick={() => {
+              setKey(row.key);
+              setDescription(row.description ?? "");
+              setEnabled(row.enabled);
+            }}
+          >
+            <strong>{row.key}</strong>
+            <div style={muted}>
+              {row.description || "No description"} · {row.enabled ? "on" : "off"}
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const muted: CSSProperties = { color: "rgba(232,238,248,0.72)", fontSize: 13, marginTop: 4 };
+const card: CSSProperties = {
+  display: "grid",
+  gap: 10,
+  padding: 14,
+  borderRadius: 14,
+  border: "1px solid rgba(232,238,248,0.14)",
+  background: "rgba(10,16,28,0.55)",
+  color: "#e8eef8",
+};
+const label: CSSProperties = { display: "grid", gap: 6, fontSize: 13 };
+const input: CSSProperties = {
+  padding: "10px 12px",
+  borderRadius: 10,
+  border: "1px solid rgba(232,238,248,0.18)",
+  background: "rgba(8,12,22,0.85)",
+  color: "#e8eef8",
+};
+const primaryBtn: CSSProperties = {
+  padding: "10px 14px",
+  borderRadius: 10,
+  border: "none",
+  background: "#7ad0e7",
+  color: "#0a5566",
+  fontWeight: 600,
+  cursor: "pointer",
+};
