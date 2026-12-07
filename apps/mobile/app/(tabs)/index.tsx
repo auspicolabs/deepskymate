@@ -23,6 +23,7 @@ import {
   type TargetSortKey,
 } from "@dss/core";
 import { constellationName } from "@dss/data";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 import { DualRangeSlider } from "@/components/dual-range-slider";
 import { SettingsSheet } from "@/components/settings-sheet";
 import { TargetThumb } from "@/components/target-thumb";
@@ -30,6 +31,8 @@ import { OfflineBanner, useThemeStyles } from "@/components/ui";
 import { useNetworkOnline } from "@/hooks/use-network";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
+
+const TONIGHT_AD_EVERY = 5;
 
 export default function TonightScreen() {
   const planner = usePlannerState();
@@ -222,35 +225,42 @@ export default function TonightScreen() {
             {planner.setupReady && planner.scoring ? <Text style={styles.muted}>Scoring objects for this site and rig…</Text> : null}
           </View>
         }
-        renderItem={({ item }) => (
-          <View style={[styles.card, { flexDirection: "row", gap: 12, alignItems: "center" }]}>
-            <TargetThumb
-              raDeg={item.object.raDeg}
-              decDeg={item.object.decDeg}
-              majorArcmin={item.object.majorArcmin}
-              theme={planner.theme}
-              name={objectTitle(item.object)}
-            />
-            <Pressable
-              onPress={() => {
-                planner.chooseTarget(item.object.id);
-                router.push(`/target/${item.object.id}`);
-              }}
-              style={{ flex: 1, gap: 4 }}
-            >
-              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-                <Text style={[styles.body, { fontWeight: "600", flex: 1 }]}>{objectTitle(item.object)}</Text>
-                <Text style={styles.accent}>{bandLabel(item.band)}</Text>
+        renderItem={({ item, index }) => (
+          <View style={{ gap: 10 }}>
+            <View style={[styles.card, { flexDirection: "row", gap: 12, alignItems: "center" }]}>
+              <TargetThumb
+                raDeg={item.object.raDeg}
+                decDeg={item.object.decDeg}
+                majorArcmin={item.object.majorArcmin}
+                theme={planner.theme}
+                name={objectTitle(item.object)}
+              />
+              <Pressable
+                onPress={() => {
+                  planner.chooseTarget(item.object.id);
+                  router.push(`/target/${item.object.id}`);
+                }}
+                style={{ flex: 1, gap: 4 }}
+              >
+                <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+                  <Text style={[styles.body, { fontWeight: "600", flex: 1 }]}>{objectTitle(item.object)}</Text>
+                  <Text style={styles.accent}>{bandLabel(item.band)}</Text>
+                </View>
+                <Text style={styles.muted}>
+                  {primaryDesignation(item.object)} · {objectTypeLabel(item.object.type)}
+                  {item.object.constellation ? ` · ${constellationName(item.object.constellation)}` : ""}
+                </Text>
+                <Text style={styles.muted}>
+                  Frame {item.frameFillPercent == null ? "—" : `${Math.round(item.frameFillPercent)}%`} · Imageable{" "}
+                  {formatImageableHours(item.usableHours)}
+                </Text>
+              </Pressable>
+            </View>
+            {(index + 1) % TONIGHT_AD_EVERY === 0 ? (
+              <View style={{ alignItems: "center" }}>
+                <AdMobBannerSlot slotKey="tonight_inline_banner" />
               </View>
-              <Text style={styles.muted}>
-                {primaryDesignation(item.object)} · {objectTypeLabel(item.object.type)}
-                {item.object.constellation ? ` · ${constellationName(item.object.constellation)}` : ""}
-              </Text>
-              <Text style={styles.muted}>
-                Frame {item.frameFillPercent == null ? "—" : `${Math.round(item.frameFillPercent)}%`} · Imageable{" "}
-                {formatImageableHours(item.usableHours)}
-              </Text>
-            </Pressable>
+            ) : null}
           </View>
         )}
         ListEmptyComponent={

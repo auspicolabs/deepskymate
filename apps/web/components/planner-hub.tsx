@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ImagingPlanModule } from "@dss/core";
 import { useEntitlement } from "@/lib/use-entitlement";
+import { AdSlot } from "./ad-slot";
 import { AsterismsPanel } from "./asterisms-panel";
 import { CollagePanel } from "./collage-panel";
 import { MosaicPanel } from "./mosaic-panel";
@@ -305,6 +306,7 @@ export function PlannerHubPage() {
           ))}
         </ul>
       )}
+      <AdSlot slotKey="planner_footer_banner" />
     </div>
   );
 }

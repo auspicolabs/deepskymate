@@ -1,5 +1,6 @@
 import { Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 import { useThemeStyles } from "@/components/ui";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
@@ -40,6 +41,9 @@ export default function CatalogueSettingsScreen() {
               : " (extended still loading)."
             : " · core only."}
         </Text>
+        <View style={{ alignItems: "center" }}>
+          <AdMobBannerSlot slotKey="catalogue_footer_banner" />
+        </View>
       </View>
     </SafeAreaView>
   );

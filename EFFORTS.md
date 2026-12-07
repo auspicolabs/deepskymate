@@ -10,13 +10,13 @@ _Last refreshed: 2026-12-07 (auto)_
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-12-07** | `aee3220` — Phase 3/4: Freemium billing + AdMob ads slots |
+| Latest commit (as of refresh) | **2026-12-07** | `77ca61b` — Fix mobile crash by removing Expo Go-incompatible AdMob import. |
 | Calendar span | **26 days** (2026-11-12 → 2026-12-07) | First → latest commit date |
 | Days with commits | **12** | Unique `git log` dates |
-| Total commits on `main` | **43** | `git rev-list --count HEAD` |
-| Source files counted | **229** | `apps/` + `packages/` |
-| Current source LOC | **~48,179** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+70,292 / -6,784** (net ~**+63,508**) | `git log --numstat` |
+| Total commits on `main` | **44** | `git rev-list --count HEAD` |
+| Source files counted | **230** | `apps/` + `packages/` |
+| Current source LOC | **~48,350** | Line count under `apps/` + `packages/` |
+| Git churn (all history) | **+70,329 / -7,010** (net ~**+63,319**) | `git log --numstat` |
 | Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
@@ -36,7 +36,7 @@ _Last refreshed: 2026-12-07 (auto)_
 | 2026-11-28 | 1 |
 | 2026-12-02 | 1 |
 | 2026-12-06 | 8 |
-| 2026-12-07 | 1 |
+| 2026-12-07 | 2 |
 
 ### Authors
 
@@ -45,7 +45,7 @@ _Last refreshed: 2026-12-07 (auto)_
 | Cursor Agent | 31 |
 | itsardnepu | 17 |
 | evzipmarketing | 13 |
-| Auspico Labs | 9 |
+| Auspico Labs | 10 |
 
 ---
 
@@ -53,17 +53,17 @@ _Last refreshed: 2026-12-07 (auto)_
 
 | Area | Approx. lines |
 |------|-------------:|
-| `apps/web` | 21,441 |
-| `apps/mobile` | 15,495 |
+| `apps/web` | 21,554 |
+| `apps/mobile` | 15,553 |
 | `packages/core` | 7,333 |
 | `packages/data` | 3,910 |
-| **Total** | **~48,179** |
+| **Total** | **~48,350** |
 
 | Extension | Approx. lines |
 |-----------|-------------:|
-| `.tsx` | 26,196 |
+| `.tsx` | 26,329 |
 | `.ts` | 16,727 |
-| `.css` | 4,830 |
+| `.css` | 4,868 |
 | `.json` | 272 |
 | `.md` | 110 |
 | `.js` | 44 |

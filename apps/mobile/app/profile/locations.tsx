@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import type { Site } from "@dss/core";
 import { locations as presetLocations } from "@dss/data";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 import { Field, GhostButton, PrimaryButton, useThemeStyles } from "@/components/ui";
 import { fetchGeocode } from "@/lib/api";
 import { usePlannerState } from "@/state/planner-context";
@@ -93,6 +94,9 @@ export default function LocationsScreen() {
           <Text style={styles.muted}>
             {planner.site.latitude.toFixed(3)}°, {planner.site.longitude.toFixed(3)}° · {planner.site.timezone}
           </Text>
+        </View>
+        <View style={{ alignItems: "center" }}>
+          <AdMobBannerSlot slotKey="locations_footer_banner" />
         </View>
       </ScrollView>
 

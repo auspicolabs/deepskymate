@@ -3849,6 +3849,44 @@ html:not([data-theme="night"]) .hour.broken { color: var(--muted); }
   background: var(--bg-raised, var(--bg));
 }
 
+.ad-slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: min(100%, 360px);
+  min-height: 50px;
+  margin: 12px auto 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--bg-sunken);
+  text-align: center;
+}
+
+.ad-slot-kicker {
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ad-slot-title {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ad-slot-status {
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.tonight .target-grid .ad-slot {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
+  margin-top: 0;
+}
+
 .profile-account {
   display: grid;
   gap: 0;

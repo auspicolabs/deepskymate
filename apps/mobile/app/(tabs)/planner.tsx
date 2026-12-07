@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import Svg, { Path, Rect } from "react-native-svg";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 import { HubRow } from "@/components/hub-row";
 import { PlannerModuleIcon, type PlannerModuleIconId } from "@/components/planner-module-icons";
 import { useThemeStyles } from "@/components/ui";
@@ -236,6 +237,9 @@ export default function PlannerHubScreen() {
             ))}
           </View>
         )}
+        <View style={{ paddingTop: 8, alignItems: "center" }}>
+          <AdMobBannerSlot slotKey="planner_footer_banner" />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

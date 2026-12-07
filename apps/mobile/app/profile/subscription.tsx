@@ -1,6 +1,7 @@
 import { Linking, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatPlanPrice } from "@dss/core";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 import { PrimaryButton, useThemeStyles } from "@/components/ui";
 import { getApiBase } from "@/lib/api";
 import { useEntitlement } from "@/state/entitlement-context";
@@ -39,6 +40,9 @@ export default function SubscriptionScreen() {
             onPress={() => void Linking.openURL(billingUrl)}
           />
           <Text style={[styles.muted, { fontSize: 12 }]}>{billingUrl}</Text>
+        </View>
+        <View style={{ alignItems: "center" }}>
+          <AdMobBannerSlot slotKey="subscription_footer_banner" />
         </View>
       </View>
     </SafeAreaView>

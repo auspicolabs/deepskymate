@@ -8,18 +8,72 @@ values
     'admob',
     null,
     false,
-    array['ios', 'android']::text[],
+    array['ios', 'android', 'web']::text[],
     100,
-    'Profile footer banner (mobile). Enable + set AdMob ad unit id when ready.'
+    'Profile footer banner. Enable + set AdMob ad unit id when ready.'
   ),
   (
     'lists_footer_banner',
     'admob',
     null,
     false,
-    array['ios', 'android']::text[],
+    array['ios', 'android', 'web']::text[],
     100,
-    'Target lists footer banner (mobile). Enable + set AdMob ad unit id when ready.'
+    'Target lists footer banner. Enable + set AdMob ad unit id when ready.'
+  ),
+  (
+    'tonight_inline_banner',
+    'admob',
+    null,
+    false,
+    array['ios', 'android', 'web']::text[],
+    100,
+    'Tonight shortlist inline banner (every few rows).'
+  ),
+  (
+    'planner_footer_banner',
+    'admob',
+    null,
+    false,
+    array['ios', 'android', 'web']::text[],
+    100,
+    'Planner hub footer banner.'
+  ),
+  (
+    'equipment_footer_banner',
+    'admob',
+    null,
+    false,
+    array['ios', 'android', 'web']::text[],
+    100,
+    'Equipment list footer banner.'
+  ),
+  (
+    'locations_footer_banner',
+    'admob',
+    null,
+    false,
+    array['ios', 'android', 'web']::text[],
+    100,
+    'Locations list footer banner.'
+  ),
+  (
+    'catalogue_footer_banner',
+    'admob',
+    null,
+    false,
+    array['ios', 'android', 'web']::text[],
+    100,
+    'Catalogue settings footer banner.'
+  ),
+  (
+    'subscription_footer_banner',
+    'admob',
+    null,
+    false,
+    array['ios', 'android', 'web']::text[],
+    100,
+    'Subscription page footer banner.'
   )
 on conflict (slot_key) do update
 set
@@ -30,4 +84,3 @@ set
   fill_priority = excluded.fill_priority,
   notes = excluded.notes,
   updated_at = now();
-

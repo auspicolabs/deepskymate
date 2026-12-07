@@ -18,6 +18,7 @@ import {
 import { EMPTY_PROFILE, loadProfile, saveProfile, type LocalProfile } from "@/lib/storage";
 import { formatPlanPrice } from "@dss/core";
 import { useEntitlement } from "@/lib/use-entitlement";
+import { AdSlot } from "./ad-slot";
 import { UpgradeGate } from "./upgrade-gate";
 
 type ProfileSection =
@@ -187,6 +188,7 @@ export function ProfileHubPage() {
           <p>Scopes, cameras, filters, and named rigs for Tonight framing.</p>
         </header>
         <EquipmentPanel />
+        <AdSlot slotKey="equipment_footer_banner" />
       </div>
     );
   }
@@ -202,6 +204,7 @@ export function ProfileHubPage() {
           <p>Favorites and named observing lists.</p>
         </header>
         <ListsPanel />
+        <AdSlot slotKey="lists_footer_banner" />
       </div>
     );
   }
@@ -232,6 +235,7 @@ export function ProfileHubPage() {
           <p>Saved observing sites.</p>
         </header>
         <LocationsPanel />
+        <AdSlot slotKey="locations_footer_banner" />
       </div>
     );
   }
@@ -246,6 +250,7 @@ export function ProfileHubPage() {
           <h1>Catalogue</h1>
           <p>Extended catalogue and component objects are toggled in Tonight setup.</p>
         </header>
+        <AdSlot slotKey="catalogue_footer_banner" />
       </div>
     );
   }
@@ -282,6 +287,7 @@ export function ProfileHubPage() {
             {entitlement.isPro ? "Manage billing" : "Upgrade to Pro"}
           </a>
         </div>
+        <AdSlot slotKey="subscription_footer_banner" />
       </div>
     );
   }
@@ -351,6 +357,7 @@ export function ProfileHubPage() {
             Existing accounts use email and password. New accounts activate with an email code.
           </p>
         </div>
+        <AdSlot slotKey="profile_footer_banner" />
         {aboutBlock}
         <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
       </div>
@@ -543,6 +550,7 @@ export function ProfileHubPage() {
         <HubNav title="Subscription" detail="Plan and billing" onSelect={() => setSection("subscription")} />
       </ul>
 
+      <AdSlot slotKey="profile_footer_banner" />
       {aboutBlock}
     </div>
   );

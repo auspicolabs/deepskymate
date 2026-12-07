@@ -3,6 +3,7 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "rea
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { filterKindLabel, type Camera, type FilterKind, type ImagingFilter, type Telescope } from "@dss/core";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 import { Field, GhostButton, PrimaryButton, useThemeStyles } from "@/components/ui";
 import { usePlannerState } from "@/state/planner-context";
 import { colors, type ThemeName } from "@/theme/tokens";
@@ -222,6 +223,9 @@ export default function EquipmentScreen() {
                   .map((id) => planner.filterList.find((item) => item.id === id)?.name ?? id)
                   .join(", ")}
           </Text>
+        </View>
+        <View style={{ alignItems: "center" }}>
+          <AdMobBannerSlot slotKey="equipment_footer_banner" />
         </View>
       </ScrollView>
 

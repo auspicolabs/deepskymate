@@ -37,8 +37,11 @@ import {
 } from "@dss/core";
 import { constellationName } from "@dss/data";
 import { useLists } from "@/lib/use-lists";
+import { AdSlot } from "./ad-slot";
 import { usePlannerState } from "./planner-context";
 import { Section } from "./section";
+
+const TONIGHT_AD_EVERY = 6;
 
 export function Shortlist({ detail }: { detail?: ReactNode }) {
   const {
@@ -204,16 +207,23 @@ export function Shortlist({ detail }: { detail?: ReactNode }) {
         <p className="note">Nothing in this view clears the horizon. Try another night, site, or filter.</p>
       ) : null}
       <div className={`target-grid${pinned ? " is-pinned" : ""}`}>
-        {(pinned ? [pinned] : visible).map((item) => (
-          <TargetRow
-            key={item.object.id}
-            item={item}
-            active={selected?.id === item.object.id}
-            onToggle={() => {
-              chooseTarget(item.object.id);
-            }}
-          />
-        ))}
+        {(pinned ? [pinned] : visible).flatMap((item, index) => {
+          const row = (
+            <TargetRow
+              key={item.object.id}
+              item={item}
+              active={selected?.id === item.object.id}
+              onToggle={() => {
+                chooseTarget(item.object.id);
+              }}
+            />
+          );
+          if (pinned || (index + 1) % TONIGHT_AD_EVERY !== 0) return [row];
+          return [
+            row,
+            <AdSlot key={`ad-after-${item.object.id}`} slotKey="tonight_inline_banner" className="ad-slot-inline" />,
+          ];
+        })}
       </div>
       {!pinned && shortlist.length > shown ? (
         <button type="button" className="ghost show-more" onClick={() => setShown((count) => count + 20)}>
