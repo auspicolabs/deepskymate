@@ -20,3 +20,4 @@ export * from "./imaging-plan";
 export * from "./weather";
 export * from "./panchang";
 export * from "./bortle";
+export * from "./entitlement";

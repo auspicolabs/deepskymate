@@ -3,20 +3,20 @@
 Auto-measured project stats. Refresh with `pnpm efforts:refresh`.
 
 <!-- efforts:measured:start -->
-_Last refreshed: 2026-12-06 (auto)_
+_Last refreshed: 2026-12-07 (auto)_
 
 ## Snapshot
 
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-12-06** | `558c87e` — Redesign Profile around password sign-in and OTP signup. |
+| Latest commit (as of refresh) | **2026-12-06** | `2428f47` — Add username signup checks, email-or-username sign-in, and clearer account details. |
 | Calendar span | **25 days** (2026-11-12 → 2026-12-06) | First → latest commit date |
 | Days with commits | **11** | Unique `git log` dates |
-| Total commits on `main` | **41** | `git rev-list --count HEAD` |
-| Source files counted | **202** | `apps/` + `packages/` |
-| Current source LOC | **~45,772** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+66,222 / -6,365** (net ~**+59,857**) | `git log --numstat` |
+| Total commits on `main` | **42** | `git rev-list --count HEAD` |
+| Source files counted | **229** | `apps/` + `packages/` |
+| Current source LOC | **~48,181** | Line count under `apps/` + `packages/` |
+| Git churn (all history) | **+67,203 / -6,715** (net ~**+60,488**) | `git log --numstat` |
 | Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
@@ -35,7 +35,7 @@ _Last refreshed: 2026-12-06 (auto)_
 | 2026-11-26 | 4 |
 | 2026-11-28 | 1 |
 | 2026-12-02 | 1 |
-| 2026-12-06 | 7 |
+| 2026-12-06 | 8 |
 
 ### Authors
 
@@ -44,26 +44,26 @@ _Last refreshed: 2026-12-06 (auto)_
 | Cursor Agent | 31 |
 | itsardnepu | 17 |
 | evzipmarketing | 13 |
-| Auspico Labs | 7 |
+| Auspico Labs | 8 |
 
 ---
 
-## Lines of code (measured 2026-12-06)
+## Lines of code (measured 2026-12-07)
 
 | Area | Approx. lines |
 |------|-------------:|
-| `apps/web` | 19,519 |
-| `apps/mobile` | 15,182 |
-| `packages/core` | 7,161 |
+| `apps/web` | 21,441 |
+| `apps/mobile` | 15,497 |
+| `packages/core` | 7,333 |
 | `packages/data` | 3,910 |
-| **Total** | **~45,772** |
+| **Total** | **~48,181** |
 
 | Extension | Approx. lines |
 |-----------|-------------:|
-| `.tsx` | 25,202 |
-| `.ts` | 15,402 |
-| `.css` | 4,744 |
-| `.json` | 270 |
+| `.tsx` | 26,190 |
+| `.ts` | 16,727 |
+| `.css` | 4,830 |
+| `.json` | 280 |
 | `.md` | 110 |
 | `.js` | 44 |
 

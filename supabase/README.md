@@ -10,7 +10,8 @@ Run these SQL files **in order** in the Supabase **SQL Editor**, or with `psql` 
 
 1. [`migrations/20261121_mobile_accounts_lists.sql`](migrations/20261121_mobile_accounts_lists.sql) — profiles, gear, lists, favorites, RLS, auth trigger  
 2. [`migrations/20261202_panchang_secrets.sql`](migrations/20261202_panchang_secrets.sql) — `profiles.role`, `app_secrets`  
-3. [`migrations/20261206_platform_foundation.sql`](migrations/20261206_platform_foundation.sql) — billing, ads, content, audit, feature flags, profile sync columns  
+3. [`migrations/20261206_platform_foundation.sql`](migrations/20261206_platform_foundation.sql) — billing, ads, content, audit, feature flags, profile sync columns
+4. [`migrations/20261207_billing_catalog_promos.sql`](migrations/20261207_billing_catalog_promos.sql) — `plan_catalog`, `promo_codes`, `promo_redemptions` (one-time Pro + festive coupons)  
 
 Quick paste: open [`migrations/_apply_all_phase0.sql`](migrations/_apply_all_phase0.sql) (concatenated) and run once.
 

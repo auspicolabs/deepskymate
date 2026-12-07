@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { HubRow } from "@/components/hub-row";
 import { Field, GhostButton, OfflineBanner, PrimaryButton, useThemeStyles } from "@/components/ui";
 import { useNetworkOnline } from "@/hooks/use-network";
 import { APP_NAME, APP_TAGLINE, APP_VERSION, COMPANY_SHORT_NAME } from "@/lib/app-meta";
+import { getApiBase } from "@/lib/api";
 import { EMPTY_PROFILE, loadProfile, saveProfile, type LocalProfile } from "@/lib/storage";
 import { useAuth } from "@/state/auth-context";
+import { useEntitlement } from "@/state/entitlement-context";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 
 type AuthMode = "signin" | "signup" | "otp";
 type AuthFieldErrors = { email?: string; username?: string };
@@ -17,9 +20,25 @@ type AuthFieldErrors = { email?: string; username?: string };
 export default function ProfileScreen() {
   const planner = usePlannerState();
   const auth = useAuth();
+  const { entitlement } = useEntitlement();
   const online = useNetworkOnline();
   const styles = useThemeStyles(planner.theme);
   const c = colors(planner.theme);
+  const billingUrl = `${getApiBase().replace(/\/$/, "")}/billing`;
+
+  function requireSignIn(title: string) {
+    Alert.alert(title, "Sign in to use Free account features like lists, equipment, and locations.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Sign in", onPress: openAuth },
+    ]);
+  }
+
+  function requirePro(title: string) {
+    Alert.alert(title, "This feature unlocks with a one-time Pro purchase on the web.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Upgrade", onPress: () => void Linking.openURL(billingUrl) },
+    ]);
+  }
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(true);
@@ -518,20 +537,59 @@ export default function ProfileScreen() {
             </View>
 
             <View style={[styles.card, { paddingVertical: 4, paddingHorizontal: 12 }]}>
-              <HubRow theme={planner.theme} title="Target Lists" detail="Favorites and named target lists" onPress={() => router.push("/profile/lists")} />
+              <HubRow
+                theme={planner.theme}
+                title="Target Lists"
+                detail="Favorites and named target lists"
+                onPress={() => {
+                  if (!entitlement.signedIn) return requireSignIn("Target Lists");
+                  router.push("/profile/lists");
+                }}
+              />
               <HubRow
                 theme={planner.theme}
                 title="Imaging plans"
                 detail="Saved Multi-target, Single-target, Mosaic, Multi-rigs, and Collage sessions"
-                onPress={() => router.push("/profile/imaging-plans")}
+                onPress={() => {
+                  if (!entitlement.features.imagingPlans) return requirePro("Imaging plans");
+                  router.push("/profile/imaging-plans");
+                }}
               />
-              <HubRow theme={planner.theme} title="Equipment" detail="Scopes, cameras, filters" onPress={() => router.push("/profile/equipment")} />
-              <HubRow theme={planner.theme} title="Locations" detail="Observing sites" onPress={() => router.push("/profile/locations")} />
-              <HubRow theme={planner.theme} title="Catalogue" detail="Extended catalogue and components" onPress={() => router.push("/profile/catalogue")} />
+              <HubRow
+                theme={planner.theme}
+                title="Equipment"
+                detail="Scopes, cameras, filters"
+                onPress={() => {
+                  if (!entitlement.signedIn) return requireSignIn("Equipment");
+                  router.push("/profile/equipment");
+                }}
+              />
+              <HubRow
+                theme={planner.theme}
+                title="Locations"
+                detail="Observing sites"
+                onPress={() => {
+                  if (!entitlement.signedIn) return requireSignIn("Locations");
+                  router.push("/profile/locations");
+                }}
+              />
+              <HubRow
+                theme={planner.theme}
+                title="Catalogue"
+                detail="Extended catalogue and components"
+                onPress={() => {
+                  if (!entitlement.signedIn) return requireSignIn("Catalogue");
+                  router.push("/profile/catalogue");
+                }}
+              />
               <HubRow theme={planner.theme} title="Subscription" detail="Plan and billing" onPress={() => router.push("/profile/subscription")} />
             </View>
           </>
         )}
+
+        <View style={{ paddingHorizontal: 16, marginTop: 12, alignItems: "center" }}>
+          <AdMobBannerSlot slotKey="profile_footer_banner" />
+        </View>
 
         {aboutBlock}
       </ScrollView>

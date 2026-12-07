@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
@@ -7,6 +7,8 @@ import Svg, { Path, Rect } from "react-native-svg";
 import { HubRow } from "@/components/hub-row";
 import { PlannerModuleIcon, type PlannerModuleIconId } from "@/components/planner-module-icons";
 import { useThemeStyles } from "@/components/ui";
+import { getApiBase } from "@/lib/api";
+import { useEntitlement } from "@/state/entitlement-context";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
 
@@ -67,9 +69,23 @@ type HubView = "list" | "grid";
 
 export default function PlannerHubScreen() {
   const planner = usePlannerState();
+  const { entitlement } = useEntitlement();
   const styles = useThemeStyles(planner.theme);
   const c = colors(planner.theme);
   const [view, setView] = useState<HubView>("list");
+  const billingUrl = `${getApiBase().replace(/\/$/, "")}/billing`;
+
+  function openModule(href: string, ready: boolean) {
+    if (!ready) return;
+    if (!entitlement.features.advancedPlanners) {
+      Alert.alert("Pro feature", "Advanced planners unlock with a one-time Pro purchase on the web.", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Upgrade", onPress: () => void Linking.openURL(billingUrl) },
+      ]);
+      return;
+    }
+    router.push(href as any);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -177,7 +193,7 @@ export default function PlannerHubScreen() {
               <Pressable
                 key={module.href}
                 disabled={!module.ready}
-                onPress={() => router.push(module.href)}
+                onPress={() => openModule(module.href, module.ready)}
                 style={{
                   width: "48%",
                   flexGrow: 1,
@@ -215,7 +231,7 @@ export default function PlannerHubScreen() {
                 detail={module.detail}
                 badge={module.ready ? undefined : "Soon"}
                 leading={thumb(module.id)}
-                onPress={() => router.push(module.href)}
+                onPress={() => openModule(module.href, module.ready)}
               />
             ))}
           </View>

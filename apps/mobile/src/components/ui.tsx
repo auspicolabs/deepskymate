@@ -159,6 +159,7 @@ export function Field({
         onBlur={onBlur}
       />
       {error ? <Text style={{ color: c.clay, fontSize: 13, lineHeight: 18 }}>{error}</Text> : null}
+    </View>
   );
 }
 

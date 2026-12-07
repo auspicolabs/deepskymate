@@ -10,6 +10,9 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.darkskyscapes.deepskymate",
+      "config": {
+        "googleMobileAdsAppId": "ca-app-pub-3940256099942544~3347511713"
+      },
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "DeepSkyMate uses your location to plan tonight's sky from where you are.",
         "NSMotionUsageDescription": "DeepSkyMate uses the compass to point you toward selected targets."
@@ -22,6 +25,9 @@
       },
       "icon": "./assets/images/icon.png",
       "package": "com.darkskyscapes.deepskymate",
+      "config": {
+        "googleMobileAdsAppId": "ca-app-pub-3940256099942544~3347511713"
+      },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
@@ -30,6 +36,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-ads-admob",
       [
         "expo-location",
         {

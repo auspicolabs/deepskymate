@@ -117,7 +117,7 @@ export function CollageSkyPreview({
               accessibilityLabel="DSS2 colour sky plate"
             />
           ) : null}
-          {loading ? <ActivityIndicator color={c.accent} style={StyleSheet.absoluteFillObject} /> : null}
+          {loading ? <ActivityIndicator color={c.accent} style={StyleSheet.absoluteFill} /> : null}
           {!loading && failed ? (
             <View style={local.placeholder}>
               <Text style={styles.muted}>Sky plate unavailable</Text>
@@ -263,15 +263,15 @@ const local = StyleSheet.create({
     alignSelf: "center",
   },
   plateLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 0,
   },
   boxLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 1,
   },
   overlayLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 5,
     elevation: 5,
   },
@@ -280,7 +280,7 @@ const local = StyleSheet.create({
     height: STAGE,
   },
   placeholder: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
   },

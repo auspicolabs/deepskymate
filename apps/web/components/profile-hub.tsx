@@ -16,6 +16,9 @@ import {
   COMPANY_SHORT_NAME,
 } from "@/lib/app-meta";
 import { EMPTY_PROFILE, loadProfile, saveProfile, type LocalProfile } from "@/lib/storage";
+import { formatPlanPrice } from "@dss/core";
+import { useEntitlement } from "@/lib/use-entitlement";
+import { UpgradeGate } from "./upgrade-gate";
 
 type ProfileSection =
   | "home"
@@ -30,6 +33,7 @@ type ProfileSection =
 export function ProfileHubPage() {
   const planner = usePlannerState();
   const auth = useAuth();
+  const { entitlement, catalog } = useEntitlement();
   const [section, setSection] = useState<ProfileSection>("home");
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
@@ -140,6 +144,38 @@ export function ProfileHubPage() {
     setMessage("Account deleted. Clear skies ahead — come back anytime.");
   }
 
+  if (
+    (section === "lists" || section === "equipment" || section === "locations" || section === "catalogue") &&
+    !entitlement.signedIn
+  ) {
+    return (
+      <div className="hub-page">
+        <button type="button" className="ghost hub-back" onClick={() => setSection("home")}>
+          ← Profile
+        </button>
+        <UpgradeGate
+          title="Sign in required"
+          detail="Target lists, equipment, locations, and catalogue preferences are available on the Free signed-in plan."
+          needSignIn
+        />
+      </div>
+    );
+  }
+
+  if (section === "imaging-plans" && !entitlement.features.imagingPlans) {
+    return (
+      <div className="hub-page">
+        <button type="button" className="ghost hub-back" onClick={() => setSection("home")}>
+          ← Profile
+        </button>
+        <UpgradeGate
+          title="Imaging plans are Pro"
+          detail="Saved Multi-target, Single-target, Mosaic, Multi-rigs, and Collage sessions unlock with Pro."
+        />
+      </div>
+    );
+  }
+
   if (section === "equipment") {
     return (
       <div className="hub-page">
@@ -215,6 +251,8 @@ export function ProfileHubPage() {
   }
 
   if (section === "subscription") {
+    const proPrice = formatPlanPrice(catalog.pro, "IN");
+    const proPriceUsd = formatPlanPrice(catalog.pro, "ROW");
     return (
       <div className="hub-page">
         <button type="button" className="ghost hub-back" onClick={() => setSection("home")}>
@@ -224,11 +262,25 @@ export function ProfileHubPage() {
           <h1>Subscription</h1>
           <p>Plan and billing.</p>
         </header>
-        <div className="hub-card">
-          <p className="note">
-            Tonight planning, framing, and local target lists are available now. Paid plans for cloud sync limits, multi-rig,
-            and mosaic exports will land here.
-          </p>
+        <div className="hub-card" style={{ display: "grid", gap: 12 }}>
+          <div>
+            <strong>{entitlement.isPro ? "Pro" : entitlement.signedIn ? "Free" : "Guest"}</strong>
+            <p className="note" style={{ margin: "6px 0 0" }}>
+              {entitlement.isPro
+                ? "Lifetime unlock active. Advanced planners and imaging plans are available."
+                : entitlement.signedIn
+                  ? "Tonight plus lists, equipment, and locations. Upgrade for all planner modules."
+                  : "Tonight only until you sign in. Sign in for Free features, or unlock Pro."}
+            </p>
+          </div>
+          {!entitlement.isPro ? (
+            <p className="note" style={{ margin: 0 }}>
+              Pro is a one-time purchase ({proPrice} India / {proPriceUsd} elsewhere).
+            </p>
+          ) : null}
+          <a className="primary" href="/billing">
+            {entitlement.isPro ? "Manage billing" : "Upgrade to Pro"}
+          </a>
         </div>
       </div>
     );

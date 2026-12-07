@@ -11,6 +11,7 @@ import { useAuth } from "@/state/auth-context";
 import { useLists } from "@/state/lists-context";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
+import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 
 export default function ListsScreen() {
   const planner = usePlannerState();
@@ -46,6 +47,11 @@ export default function ListsScreen() {
         data={lists.lists}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}
+        ListFooterComponent={
+          <View style={{ paddingTop: 12, alignItems: "center" }}>
+            <AdMobBannerSlot slotKey="lists_footer_banner" />
+          </View>
+        }
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

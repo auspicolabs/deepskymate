@@ -3763,6 +3763,92 @@ html:not([data-theme="night"]) .hour.broken { color: var(--muted); }
   object-fit: cover;
 }
 
+.billing-shell {
+  min-height: 100vh;
+}
+
+.billing-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 48px;
+  background:
+    radial-gradient(circle at top, color-mix(in srgb, var(--accent) 16%, transparent), transparent 42%),
+    var(--bg);
+}
+
+.billing-card {
+  width: min(560px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-raised, var(--bg));
+}
+
+.billing-card h1 {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.8rem;
+}
+
+.billing-eyebrow {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.billing-eyebrow a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.billing-region {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.billing-tiers {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 640px) {
+  .billing-tiers {
+    grid-template-columns: 1fr;
+  }
+}
+
+.billing-tier {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.billing-tier.is-pro,
+.billing-tier.is-current {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.billing-promo-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.upgrade-gate {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-raised, var(--bg));
+}
+
 .profile-account {
   display: grid;
   gap: 0;

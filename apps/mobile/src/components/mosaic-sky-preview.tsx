@@ -306,7 +306,7 @@ const frameStyles = StyleSheet.create({
     width: STAGE,
     height: STAGE,
   },
-  plate: { ...StyleSheet.absoluteFillObject, width: STAGE, height: STAGE },
+  plate: { ...StyleSheet.absoluteFill, width: STAGE, height: STAGE },
   ellipse: {
     position: "absolute",
     borderWidth: 1.5,

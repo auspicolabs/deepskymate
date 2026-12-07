@@ -42,7 +42,8 @@ export default function TonightScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
-  const searchRef = useRef<TextInput>(null);
+  // React Native's TextInput ref typing varies across versions; keep it loose to avoid TS ref-instance mismatch.
+  const searchRef = useRef<any>(null);
 
   const ordered = useMemo(
     () =>
@@ -84,7 +85,7 @@ export default function TonightScreen() {
       : "Set location";
 
   useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
+    if (searchOpen) searchRef.current?.focus?.();
   }, [searchOpen]);
 
   function chooseFilter(filter: TargetListFilter) {
@@ -253,7 +254,7 @@ export default function TonightScreen() {
           </View>
         )}
         ListEmptyComponent={
-          planner.setupReady && !planner.scoring ? <Text style={styles.muted}>Nothing clears the horizon in this view.</Text> : null
+          planner.setupReady && !planner.scoring ? <Text style={styles.muted}>Nothing clears the horizon in this view.</Text> : undefined
         }
       />
 

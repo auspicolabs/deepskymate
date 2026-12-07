@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ImagingPlanModule } from "@dss/core";
+import { useEntitlement } from "@/lib/use-entitlement";
 import { AsterismsPanel } from "./asterisms-panel";
 import { CollagePanel } from "./collage-panel";
 import { MosaicPanel } from "./mosaic-panel";
@@ -9,6 +10,7 @@ import { MultiRigsPanel } from "./multi-rigs-panel";
 import { MultiTargetPanel } from "./multi-target-panel";
 import { PlannerModuleIcon, type PlannerModuleIconId } from "./planner-module-icons";
 import { SingleTargetPanel } from "./single-target-panel";
+import { UpgradeGate } from "./upgrade-gate";
 
 const VIEW_KEY = "dss-planner.hub-view.v1";
 
@@ -60,8 +62,10 @@ type PlannerSection = "home" | "multi-target" | "single-target" | "multi-rigs" |
 type HubView = "list" | "grid";
 
 export function PlannerHubPage() {
+  const { entitlement } = useEntitlement();
   const [section, setSection] = useState<PlannerSection>("home");
   const [view, setView] = useState<HubView>("list");
+  const canUseAdvanced = entitlement.features.advancedPlanners;
 
   useEffect(() => {
     try {
@@ -104,6 +108,20 @@ export function PlannerHubPage() {
     window.addEventListener("dss-open-imaging-plan", onOpen);
     return () => window.removeEventListener("dss-open-imaging-plan", onOpen);
   }, []);
+
+  if (section !== "home" && !canUseAdvanced) {
+    return (
+      <div className="hub-page">
+        <button type="button" className="ghost hub-back" onClick={() => setSection("home")}>
+          ← Planner
+        </button>
+        <UpgradeGate
+          title="Pro planner modules"
+          detail="Multi-target, Single-target, Multi-rigs, Mosaic, Collage, and Asterisms unlock with a one-time Pro purchase."
+        />
+      </div>
+    );
+  }
 
   if (section === "multi-target") {
     return (
