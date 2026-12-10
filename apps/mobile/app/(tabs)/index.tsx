@@ -38,6 +38,7 @@ import { TargetThumb } from "@/components/target-thumb";
 import { OfflineBanner, useThemeStyles } from "@/components/ui";
 import { useNetworkOnline } from "@/hooks/use-network";
 import { fetchWeather } from "@/lib/api";
+import { useEntitlement } from "@/state/entitlement-context";
 import { usePlannerState } from "@/state/planner-context";
 import type { Planner } from "@/state/use-planner";
 import { colors } from "@/theme/tokens";
@@ -88,6 +89,7 @@ function DateNavChevron({ direction, color }: { direction: "prev" | "next"; colo
 
 export default function TonightScreen() {
   const planner = usePlannerState();
+  const { entitlement } = useEntitlement();
   const online = useNetworkOnline();
   const styles = useThemeStyles(planner.theme);
   const c = colors(planner.theme);
@@ -170,12 +172,28 @@ export default function TonightScreen() {
           <View style={{ gap: 14, marginBottom: 8 }}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Image
-                  source={require("../../assets/images/deepskymate-logo-dark.png")}
-                  style={{ width: 168, height: 40, marginBottom: 2 }}
-                  resizeMode="contain"
-                  accessibilityLabel="DeepSkyMate"
-                />
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 }}>
+                  <Image
+                    source={require("../../assets/images/deepskymate-logo-dark.png")}
+                    style={{ width: 168, height: 40 }}
+                    resizeMode="contain"
+                    accessibilityLabel="DeepSkyMate"
+                  />
+                  {entitlement.isPro ? (
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: c.accent,
+                        backgroundColor: c.bgRaised,
+                      }}
+                    >
+                      <Text style={{ color: c.accent, fontSize: 11, fontWeight: "700", letterSpacing: 0.4 }}>PRO</Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text style={[styles.muted, { fontSize: 13 }]}>
                   {planner.locationReady
                     ? place

@@ -3,6 +3,7 @@ import { getServiceSupabase } from "@/lib/supabase-admin";
 export async function grantProLifetime(input: {
   userId: string;
   provider: "razorpay" | "stripe" | "manual";
+  planKey?: string;
   externalCustomerId?: string | null;
   externalPaymentId?: string | null;
   amountCents: number;
@@ -14,13 +15,14 @@ export async function grantProLifetime(input: {
   const supabase = getServiceSupabase();
   if (!supabase) return { paymentId: null, error: "Supabase is not configured." };
 
+  const planKey = (input.planKey?.trim().toLowerCase() || "pro").replace(/[^a-z0-9_]/g, "") || "pro";
   const now = new Date().toISOString();
   const { data: sub, error: subError } = await supabase
     .from("subscriptions")
     .upsert(
       {
         user_id: input.userId,
-        plan: "pro",
+        plan: planKey,
         status: "active",
         provider: input.provider,
         external_customer_id: input.externalCustomerId ?? null,
@@ -59,6 +61,7 @@ export async function grantProLifetime(input: {
         status: "succeeded",
         raw: {
           ...(input.raw ?? {}),
+          plan_key: planKey,
           promo_code: input.promoCode ?? null,
           promo_code_id: input.promoCodeId ?? null,
         },

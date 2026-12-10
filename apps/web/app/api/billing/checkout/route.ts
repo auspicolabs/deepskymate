@@ -18,9 +18,9 @@ export async function POST(request: Request): Promise<Response> {
   const auth = await requireBillingUser(request);
   if ("error" in auth) return auth.error;
 
-  let body: { region?: string; promoCode?: string } = {};
+  let body: { region?: string; promoCode?: string; planKey?: string } = {};
   try {
-    body = (await request.json()) as { region?: string; promoCode?: string };
+    body = (await request.json()) as { region?: string; promoCode?: string; planKey?: string };
   } catch {
     body = {};
   }
@@ -30,6 +30,7 @@ export async function POST(request: Request): Promise<Response> {
     region,
     userId: auth.user.id,
     promoCode: body.promoCode,
+    planKey: body.planKey,
   });
   if (!priced.ok) {
     return Response.json({ error: priced.error }, { status: priced.status ?? 400 });
@@ -42,12 +43,13 @@ export async function POST(request: Request): Promise<Response> {
     const grant = await grantProLifetime({
       userId: auth.user.id,
       provider: "manual",
+      planKey: String(plan.planKey),
       externalPaymentId: `promo-free-${promo?.code ?? "none"}-${auth.user.id.slice(0, 8)}-${Date.now()}`,
       amountCents: 0,
       currency,
       promoCodeId: promo?.id ?? null,
       promoCode: promo?.code ?? null,
-      raw: { reason: "zero_amount_checkout", discount },
+      raw: { reason: "zero_amount_checkout", discount, plan_key: plan.planKey },
     });
     if (grant.error) return Response.json({ error: grant.error }, { status: 500 });
     return Response.json({

@@ -10,13 +10,13 @@ _Last refreshed: 2026-12-10 (auto)_
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-12-07** | `8d1af77` — Add beginner Android Play publish guide for non-technical owners. |
-| Calendar span | **26 days** (2026-11-12 → 2026-12-07) | First → latest commit date |
-| Days with commits | **12** | Unique `git log` dates |
-| Total commits on `main` | **51** | `git rev-list --count HEAD` |
-| Source files counted | **256** | `apps/` + `packages/` |
-| Current source LOC | **~53,187** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+76,269 / -7,815** (net ~**+68,454**) | `git log --numstat` |
+| Latest commit (as of refresh) | **2026-12-10** | `69dfc33` — Polish Tonight/Sky UX and freemium subscription plan cards. |
+| Calendar span | **29 days** (2026-11-12 → 2026-12-10) | First → latest commit date |
+| Days with commits | **13** | Unique `git log` dates |
+| Total commits on `main` | **52** | `git rev-list --count HEAD` |
+| Source files counted | **262** | `apps/` + `packages/` |
+| Current source LOC | **~55,502** | Line count under `apps/` + `packages/` |
+| Git churn (all history) | **+77,646 / -8,191** (net ~**+69,455**) | `git log --numstat` |
 | Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
@@ -37,13 +37,14 @@ _Last refreshed: 2026-12-10 (auto)_
 | 2026-12-02 | 1 |
 | 2026-12-06 | 8 |
 | 2026-12-07 | 9 |
+| 2026-12-10 | 1 |
 
 ### Authors
 
 | Author | Commits |
 |--------|--------:|
 | Cursor Agent | 31 |
-| Auspico Labs | 17 |
+| Auspico Labs | 18 |
 | itsardnepu | 17 |
 | evzipmarketing | 13 |
 
@@ -53,27 +54,27 @@ _Last refreshed: 2026-12-10 (auto)_
 
 | Area | Approx. lines |
 |------|-------------:|
-| `apps/web` | 25,635 |
-| `apps/mobile` | 16,253 |
-| `packages/core` | 7,389 |
+| `apps/web` | 27,583 |
+| `apps/mobile` | 16,444 |
+| `packages/core` | 7,565 |
 | `packages/data` | 3,910 |
-| **Total** | **~53,187** |
+| **Total** | **~55,502** |
 
 | Extension | Approx. lines |
 |-----------|-------------:|
-| `.tsx` | 28,969 |
-| `.ts` | 18,491 |
-| `.css` | 5,299 |
+| `.tsx` | 30,233 |
+| `.ts` | 19,490 |
+| `.css` | 5,333 |
 | `.json` | 274 |
 | `.md` | 110 |
-| `.js` | 44 |
+| `.js` | 62 |
 
 | Tests | Value |
 |-------|------:|
 | `packages/core/test` files | 9 |
 | Test LOC (approx.) | ~2,137 |
 
-**Heuristic effort:** ~72–144 hours (12 active days × 6–12 h).
+**Heuristic effort:** ~78–156 hours (13 active days × 6–12 h).
 <!-- efforts:measured:end -->
 
 ---

@@ -22,6 +22,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const body = (await request.json()) as {
     code?: string;
+    name?: string | null;
     percent_off?: number | null;
     amount_off_inr_paise?: number | null;
     amount_off_usd_cents?: number | null;
@@ -36,24 +37,54 @@ export async function POST(request: Request): Promise<Response> {
   const code = (body.code ?? "").trim().toUpperCase();
   if (!code) return Response.json({ error: "Code is required." }, { status: 400 });
 
-  const { data, error } = await supabase
+  const hasPercent = body.percent_off != null && Number.isFinite(Number(body.percent_off)) && Number(body.percent_off) > 0;
+  const inrOff = body.amount_off_inr_paise != null ? Math.max(0, Math.round(Number(body.amount_off_inr_paise) || 0)) : 0;
+  const usdOff = body.amount_off_usd_cents != null ? Math.max(0, Math.round(Number(body.amount_off_usd_cents) || 0)) : 0;
+  const hasFixed = inrOff > 0 || usdOff > 0;
+  if (!hasPercent && !hasFixed) {
+    return Response.json({ error: "Set a percent off or a fixed amount off." }, { status: 400 });
+  }
+  if (hasPercent) {
+    const pct = Math.round(Number(body.percent_off));
+    if (pct < 1 || pct > 100) {
+      return Response.json({ error: "Percent off must be between 1 and 100." }, { status: 400 });
+    }
+  }
+
+  const displayName = body.name?.trim() || null;
+  const row: Record<string, unknown> = {
+    code,
+    percent_off: hasPercent ? Math.round(Number(body.percent_off)) : null,
+    amount_off_inr_paise: hasFixed ? inrOff || null : null,
+    amount_off_usd_cents: hasFixed ? usdOff || null : null,
+    regions: body.regions?.length ? body.regions : ["IN", "ROW"],
+    valid_from: body.valid_from || null,
+    valid_until: body.valid_until || null,
+    max_redemptions: body.max_redemptions ?? null,
+    active: body.active ?? true,
+    // Always store display name in notes so create works before/without name-column migration.
+    notes: displayName || body.notes || null,
+  };
+
+  let { data, error } = await supabase
     .from("promo_codes")
-    .insert({
-      code,
-      percent_off: body.percent_off ?? null,
-      amount_off_inr_paise: body.amount_off_inr_paise ?? null,
-      amount_off_usd_cents: body.amount_off_usd_cents ?? null,
-      regions: body.regions?.length ? body.regions : ["IN", "ROW"],
-      valid_from: body.valid_from || null,
-      valid_until: body.valid_until || null,
-      max_redemptions: body.max_redemptions ?? null,
-      active: body.active ?? true,
-      notes: body.notes ?? null,
-    })
+    .insert({ ...row, name: displayName })
     .select("*")
     .maybeSingle();
 
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+  // Fallback when `name` column has not been migrated yet.
+  if (error && /name/i.test(error.message)) {
+    const retry = await supabase.from("promo_codes").insert(row).select("*").maybeSingle();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error) {
+    if (error.code === "23505") {
+      return Response.json({ error: "That promo code already exists." }, { status: 409 });
+    }
+    return Response.json({ error: error.message }, { status: 500 });
+  }
   return Response.json({ promo: data });
 }
 
@@ -66,6 +97,7 @@ export async function PATCH(request: Request): Promise<Response> {
   const body = (await request.json()) as {
     id?: string;
     active?: boolean;
+    name?: string | null;
     percent_off?: number | null;
     amount_off_inr_paise?: number | null;
     amount_off_usd_cents?: number | null;
@@ -86,14 +118,25 @@ export async function PATCH(request: Request): Promise<Response> {
   if ("valid_from" in body) patch.valid_from = body.valid_from;
   if ("valid_until" in body) patch.valid_until = body.valid_until;
   if ("max_redemptions" in body) patch.max_redemptions = body.max_redemptions;
-  if ("notes" in body) patch.notes = body.notes;
+  if ("name" in body || "notes" in body) {
+    const displayName = ("name" in body ? body.name?.trim() : null) || body.notes || null;
+    patch.notes = displayName;
+    patch.name = displayName;
+  }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("promo_codes")
     .update(patch)
     .eq("id", body.id)
     .select("*")
     .maybeSingle();
+
+  if (error && /name/i.test(error.message)) {
+    const { name: _ignored, ...withoutName } = patch;
+    const retry = await supabase.from("promo_codes").update(withoutName).eq("id", body.id).select("*").maybeSingle();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) return Response.json({ error: error.message }, { status: 500 });
   return Response.json({ promo: data });

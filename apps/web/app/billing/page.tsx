@@ -3,7 +3,15 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { detectBillingRegion, formatPlanPrice, planFeatureLines, type BillingRegion } from "@dss/core";
+import {
+  billingIntervalLabel,
+  detectBillingRegion,
+  formatPlanPrice,
+  planFeatureLines,
+  planUnlocksPro,
+  type BillingRegion,
+  type PlanCatalogEntry,
+} from "@dss/core";
 import { useAuth } from "@/components/auth-context";
 import { AuthModal } from "@/components/auth-modal";
 import { useEntitlement } from "@/lib/use-entitlement";
@@ -29,7 +37,7 @@ async function loadRazorpayScript(): Promise<boolean> {
 function BillingPageInner() {
   const auth = useAuth();
   const searchParams = useSearchParams();
-  const { entitlement, catalog, loading, refresh } = useEntitlement();
+  const { entitlement, plans, loading, refresh } = useEntitlement();
   const [region, setRegion] = useState<BillingRegion>("ROW");
   const [promoCode, setPromoCode] = useState("");
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
@@ -37,6 +45,7 @@ function BillingPageInner() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [selectedPlanKey, setSelectedPlanKey] = useState<string>("pro");
 
   useEffect(() => {
     setRegion(detectBillingRegion());
@@ -45,17 +54,32 @@ function BillingPageInner() {
   useEffect(() => {
     const fromQuery = searchParams.get("promo")?.trim().toUpperCase() ?? "";
     if (fromQuery) setPromoCode(fromQuery);
+    const planFromQuery = searchParams.get("plan")?.trim().toLowerCase();
+    if (planFromQuery) setSelectedPlanKey(planFromQuery);
   }, [searchParams]);
 
-  const proPriceLabel = useMemo(() => formatPlanPrice(catalog.pro, region), [catalog.pro, region]);
-  const freeLines = useMemo(() => planFeatureLines("free", catalog.free.features), [catalog.free.features]);
-  const proLines = useMemo(() => planFeatureLines("pro", catalog.pro.features), [catalog.pro.features]);
+  useEffect(() => {
+    if (!plans.length) return;
+    if (plans.some((plan) => plan.planKey === selectedPlanKey)) return;
+    const fallback = plans.find((plan) => plan.planKey === "pro") ?? plans.find((plan) => plan.planKey !== "free");
+    if (fallback) setSelectedPlanKey(fallback.planKey);
+  }, [plans, selectedPlanKey]);
+
+  const selectedPlan: PlanCatalogEntry | null =
+    plans.find((plan) => plan.planKey === selectedPlanKey) ??
+    plans.find((plan) => plan.planKey === "pro") ??
+    null;
+
+  const selectedPriceLabel = useMemo(
+    () => (selectedPlan ? formatPlanPrice(selectedPlan, region) : ""),
+    [selectedPlan, region],
+  );
   const displayAmount =
     previewAmount != null
       ? region === "IN"
         ? `₹${(previewAmount / 100).toFixed(previewAmount % 100 === 0 ? 0 : 2)}`
         : `$${(previewAmount / 100).toFixed(previewAmount % 100 === 0 ? 0 : 2)}`
-      : proPriceLabel;
+      : selectedPriceLabel;
 
   async function applyPromo() {
     if (!auth.session?.access_token) {
@@ -71,7 +95,7 @@ function BillingPageInner() {
           Authorization: `Bearer ${auth.session.access_token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ region, promoCode }),
+        body: JSON.stringify({ region, promoCode, planKey: selectedPlanKey }),
       });
       const body = (await response.json()) as { error?: string; amount?: number; discount?: number };
       if (!response.ok) {
@@ -90,15 +114,16 @@ function BillingPageInner() {
     }
   }
 
-  async function startCheckout() {
+  async function startCheckout(planKey: string) {
     if (!auth.session?.access_token) {
       setAuthOpen(true);
       return;
     }
-    if (entitlement.isPro) {
-      setMessage("You already have Pro.");
+    if (entitlement.planKey === planKey && entitlement.isPro) {
+      setMessage("You already have this plan.");
       return;
     }
+    setSelectedPlanKey(planKey);
     setBusy(true);
     setMessage(null);
     try {
@@ -108,7 +133,7 @@ function BillingPageInner() {
           Authorization: `Bearer ${auth.session.access_token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ region, promoCode: promoCode.trim() || undefined }),
+        body: JSON.stringify({ region, promoCode: promoCode.trim() || undefined, planKey }),
       });
       const body = (await response.json()) as {
         error?: string;
@@ -147,7 +172,7 @@ function BillingPageInner() {
           amount: body.amount,
           currency: body.currency ?? "INR",
           name: "DeepSkyMate",
-          description: body.description ?? body.name ?? "Pro lifetime unlock",
+          description: body.description ?? body.name ?? "Plan unlock",
           order_id: body.orderId,
           prefill: { email: body.prefillEmail },
           handler: () => {
@@ -171,76 +196,100 @@ function BillingPageInner() {
         </p>
         <h1>Plans</h1>
         <p className="note">
-          One-time lifetime Pro unlock. Price and checkout currency are based on your location
+          Plans are managed from the admin dashboard. Checkout currency follows your location
           {region === "IN" ? " (India · Razorpay)." : " (international · Stripe)."}
         </p>
 
-        {loading ? <p className="note">Loading plan…</p> : null}
+        {loading ? <p className="note">Loading plans…</p> : null}
 
-        {entitlement.isPro ? (
+        {entitlement.signedIn ? (
           <div className="billing-tier is-current">
-            <strong>You are on Pro</strong>
-            <p className="note">All planner modules are unlocked. Thanks for supporting DeepSkyMate.</p>
+            <strong>Current plan: {entitlement.title}</strong>
+            <p className="note">Switch or upgrade using the plans below.</p>
           </div>
-        ) : (
-          <>
-            <div className="plan-cards">
-              <article className="plan-card">
+        ) : null}
+
+        <div className="plan-cards">
+          {plans.map((plan) => {
+            const isCurrent = entitlement.signedIn && entitlement.planKey === plan.planKey;
+            const isPaid = plan.planKey !== "free" && (plan.priceInrPaise > 0 || plan.priceUsdCents > 0);
+            const priceLabel =
+              plan.planKey === "free" || (!isPaid && !planUnlocksPro(plan.features))
+                ? "Free"
+                : selectedPlanKey === plan.planKey && previewAmount != null
+                  ? displayAmount
+                  : formatPlanPrice(plan, region);
+            const lines = planFeatureLines(plan.planKey, plan.features, plan.billingInterval);
+            return (
+              <article
+                key={plan.planKey}
+                className={`plan-card${planUnlocksPro(plan.features) || plan.planKey === "pro" ? " is-pro" : ""}${isCurrent ? " is-current" : ""}`}
+              >
                 <header className="plan-card-head">
-                  <strong>{catalog.free.title}</strong>
-                  <span className="plan-card-price">Free</span>
-                </header>
-                <p className="note">{catalog.free.description}</p>
-                <ul className="plan-feature-list">
-                  {freeLines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </article>
-              <article className="plan-card is-pro">
-                <header className="plan-card-head">
-                  <strong>{catalog.pro.title}</strong>
+                  <strong>{plan.title}</strong>
                   <span className="plan-card-price">
-                    {displayAmount} <span className="note">one-time</span>
+                    {priceLabel}{" "}
+                    {isPaid ? (
+                      <span className="note">{billingIntervalLabel(plan.billingInterval).toLowerCase()}</span>
+                    ) : null}
                   </span>
                 </header>
-                <p className="note">{catalog.pro.description}</p>
+                <p className="note">{plan.description}</p>
                 <ul className="plan-feature-list">
-                  {proLines.map((line) => (
+                  {lines.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-                <label className="field plan-promo-field">
-                  Discount / promo code
-                  <div className="billing-promo-row">
-                    <input
-                      value={promoCode}
-                      autoCapitalize="characters"
-                      placeholder="FESTIVE20"
-                      onChange={(event) => {
-                        setPromoCode(event.target.value.toUpperCase());
-                        setPreviewAmount(null);
-                      }}
-                    />
-                    <button type="button" className="ghost" disabled={busy || !promoCode.trim()} onClick={() => void applyPromo()}>
-                      Apply
-                    </button>
-                  </div>
-                </label>
-                {promoMessage ? <p className="note">{promoMessage}</p> : null}
-                {!auth.user ? (
-                  <button type="button" className="upgrade-cta" onClick={() => setAuthOpen(true)}>
-                    Sign in to purchase
-                  </button>
-                ) : (
-                  <button type="button" className="upgrade-cta" disabled={busy} onClick={() => void startCheckout()}>
-                    {busy ? "Working…" : `Unlock Pro · ${displayAmount}`}
-                  </button>
-                )}
+                {isCurrent ? <p className="plan-card-badge">Current plan</p> : null}
+                {isPaid && !isCurrent ? (
+                  <>
+                    <label className="field plan-promo-field">
+                      Discount / promo code
+                      <div className="billing-promo-row">
+                        <input
+                          value={selectedPlanKey === plan.planKey ? promoCode : ""}
+                          autoCapitalize="characters"
+                          placeholder="FESTIVE20"
+                          onFocus={() => setSelectedPlanKey(plan.planKey)}
+                          onChange={(event) => {
+                            setSelectedPlanKey(plan.planKey);
+                            setPromoCode(event.target.value.toUpperCase());
+                            setPreviewAmount(null);
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="ghost"
+                          disabled={busy || !promoCode.trim() || selectedPlanKey !== plan.planKey}
+                          onClick={() => void applyPromo()}
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    </label>
+                    {selectedPlanKey === plan.planKey && promoMessage ? <p className="note">{promoMessage}</p> : null}
+                    {!auth.user ? (
+                      <button type="button" className="upgrade-cta" onClick={() => setAuthOpen(true)}>
+                        Sign in to purchase
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="upgrade-cta"
+                        disabled={busy}
+                        onClick={() => void startCheckout(plan.planKey)}
+                      >
+                        {busy && selectedPlanKey === plan.planKey
+                          ? "Working…"
+                          : `Choose ${plan.title} · ${priceLabel}`}
+                      </button>
+                    )}
+                  </>
+                ) : null}
               </article>
-            </div>
-          </>
-        )}
+            );
+          })}
+        </div>
 
         {message ? <p className="note">{message}</p> : null}
       </div>
@@ -251,7 +300,15 @@ function BillingPageInner() {
 
 export default function BillingPage() {
   return (
-    <Suspense fallback={<main className="billing-page"><div className="billing-card"><p className="note">Loading…</p></div></main>}>
+    <Suspense
+      fallback={
+        <main className="billing-page">
+          <div className="billing-card">
+            <p className="note">Loading…</p>
+          </div>
+        </main>
+      }
+    >
       <BillingPageInner />
     </Suspense>
   );

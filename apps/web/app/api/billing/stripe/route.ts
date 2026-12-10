@@ -41,16 +41,21 @@ export async function POST(request: Request): Promise<Response> {
 
     const amount = session.amount_total ?? 0;
     const currency = (session.currency ?? "usd").toUpperCase();
+    const planKey =
+      typeof session.metadata?.plan_key === "string" && session.metadata.plan_key.trim()
+        ? session.metadata.plan_key
+        : "pro";
     const grant = await grantProLifetime({
       userId,
       provider: "stripe",
+      planKey,
       externalCustomerId: typeof session.customer === "string" ? session.customer : null,
       externalPaymentId: typeof session.payment_intent === "string" ? session.payment_intent : session.id,
       amountCents: amount,
       currency,
       promoCode: session.metadata?.promo_code || null,
       promoCodeId: session.metadata?.promo_code_id || null,
-      raw: { sessionId: session.id, eventId: event.id },
+      raw: { sessionId: session.id, eventId: event.id, plan_key: planKey },
     });
     if (grant.error) return Response.json({ error: grant.error }, { status: 500 });
   }

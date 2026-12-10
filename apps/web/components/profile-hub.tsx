@@ -17,7 +17,13 @@ import {
 } from "@/lib/app-meta";
 import { pullProfileFromCloud, pushProfileToCloud, syncAccountCloud } from "@/lib/cloud-sync";
 import { EMPTY_PROFILE, loadProfile, saveProfile, type LocalProfile } from "@/lib/storage";
-import { detectBillingRegion, formatPlanPrice, planFeatureLines } from "@dss/core";
+import {
+  billingIntervalLabel,
+  detectBillingRegion,
+  formatPlanPrice,
+  planFeatureLines,
+  planUnlocksPro,
+} from "@dss/core";
 import { useEntitlement } from "@/lib/use-entitlement";
 import { AdSlot } from "./ad-slot";
 import { UpgradeGate } from "./upgrade-gate";
@@ -35,7 +41,7 @@ type ProfileSection =
 export function ProfileHubPage() {
   const planner = usePlannerState();
   const auth = useAuth();
-  const { entitlement, catalog } = useEntitlement();
+  const { entitlement, plans } = useEntitlement();
   const [section, setSection] = useState<ProfileSection>("home");
   const [profile, setProfile] = useState<LocalProfile>(EMPTY_PROFILE);
   const [message, setMessage] = useState<string | null>(null);
@@ -49,6 +55,18 @@ export function ProfileHubPage() {
   const [phoneDraft, setPhoneDraft] = useState("");
   const [phoneBusy, setPhoneBusy] = useState(false);
   const [promoDraft, setPromoDraft] = useState("");
+  const [invoices, setInvoices] = useState<
+    {
+      id: string;
+      amount_cents: number;
+      currency: string;
+      status: string;
+      plan_key: string;
+      created_at: string;
+      download_url: string;
+    }[]
+  >([]);
+  const [invoicesLoading, setInvoicesLoading] = useState(false);
 
   useEffect(() => {
     const next = loadProfile();
@@ -294,10 +312,54 @@ export function ProfileHubPage() {
 
   if (section === "subscription") {
     const region = detectBillingRegion(planner.site.timezone);
-    const proPrice = formatPlanPrice(catalog.pro, region);
-    const freeLines = planFeatureLines("free", catalog.free.features);
-    const proLines = planFeatureLines("pro", catalog.pro.features);
-    const billingHref = promoDraft.trim() ? `/billing?promo=${encodeURIComponent(promoDraft.trim())}` : "/billing";
+    const paidPlans = plans.filter(
+      (plan) =>
+        plan.planKey !== "free" &&
+        (plan.priceInrPaise > 0 || plan.priceUsdCents > 0 || planUnlocksPro(plan.features)),
+    );
+    const primaryPaid = paidPlans.find((plan) => plan.planKey === "pro") ?? paidPlans[0] ?? null;
+    const billingHref = (() => {
+      const params = new URLSearchParams();
+      if (promoDraft.trim()) params.set("promo", promoDraft.trim());
+      if (primaryPaid) params.set("plan", primaryPaid.planKey);
+      const query = params.toString();
+      return query ? `/billing?${query}` : "/billing";
+    })();
+
+    async function loadInvoices() {
+      if (!auth.session?.access_token) return;
+      setInvoicesLoading(true);
+      try {
+        const response = await fetch("/api/billing/invoices", {
+          headers: { Authorization: `Bearer ${auth.session.access_token}` },
+        });
+        const body = (await response.json().catch(() => ({}))) as {
+          invoices?: typeof invoices;
+        };
+        if (response.ok) setInvoices(body.invoices ?? []);
+      } finally {
+        setInvoicesLoading(false);
+      }
+    }
+
+    async function downloadInvoice(invoiceId: string, url: string) {
+      if (!auth.session?.access_token) return;
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${auth.session.access_token}` },
+      });
+      if (!response.ok) {
+        setMessage("Could not download invoice.");
+        return;
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `invoice-${invoiceId.slice(0, 8)}.pdf`;
+      anchor.click();
+      URL.revokeObjectURL(objectUrl);
+    }
+
     return (
       <div className="hub-page">
         <button type="button" className="ghost hub-back" onClick={() => setSection("home")}>
@@ -306,61 +368,116 @@ export function ProfileHubPage() {
         <header className="hub-intro">
           <h1>Subscription</h1>
           <p>
-            {entitlement.isPro
-              ? "Lifetime Pro unlock is active."
-              : entitlement.signedIn
-                ? "You are on Free. Compare plans below."
-                : "Guest tonight access until you sign in. Compare Free and Pro below."}
+            {entitlement.signedIn
+              ? `Current plan: ${entitlement.title}.`
+              : "Guest tonight access until you sign in. Compare plans below."}
           </p>
         </header>
         <div className="plan-cards">
-          <article className={`plan-card${entitlement.tier === "free" || entitlement.tier === "guest" ? " is-current" : ""}`}>
-            <header className="plan-card-head">
-              <strong>{catalog.free.title}</strong>
-              <span className="plan-card-price">Free</span>
-            </header>
-            <p className="note">{catalog.free.description}</p>
-            <ul className="plan-feature-list">
-              {freeLines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            {entitlement.tier === "free" ? <p className="plan-card-badge">Current plan</p> : null}
-            {entitlement.tier === "guest" ? <p className="plan-card-badge">Sign in to unlock Free</p> : null}
-          </article>
-          <article className={`plan-card is-pro${entitlement.isPro ? " is-current" : ""}`}>
-            <header className="plan-card-head">
-              <strong>{catalog.pro.title}</strong>
-              <span className="plan-card-price">
-                {proPrice} <span className="note">one-time</span>
-              </span>
-            </header>
-            <p className="note">{catalog.pro.description}</p>
-            <ul className="plan-feature-list">
-              {proLines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            {entitlement.isPro ? (
-              <p className="plan-card-badge">Current plan</p>
-            ) : (
-              <label className="field plan-promo-field">
-                Discount / promo code
-                <div className="billing-promo-row">
-                  <input
-                    value={promoDraft}
-                    autoCapitalize="characters"
-                    placeholder="FESTIVE20"
-                    onChange={(event) => setPromoDraft(event.target.value.toUpperCase())}
-                  />
-                </div>
-              </label>
-            )}
-            <a className="upgrade-cta" href={billingHref}>
-              {entitlement.isPro ? "Manage billing" : "Upgrade to Pro"}
-            </a>
-          </article>
+          {plans.map((plan) => {
+            const isCurrent = entitlement.signedIn
+              ? entitlement.planKey === plan.planKey
+              : plan.planKey === "free" && entitlement.tier === "guest";
+            const isPaid = plan.planKey !== "free" && (plan.priceInrPaise > 0 || plan.priceUsdCents > 0);
+            const priceLabel =
+              plan.planKey === "free" || (!isPaid && !planUnlocksPro(plan.features))
+                ? "Free"
+                : formatPlanPrice(plan, region);
+            const lines = planFeatureLines(plan.planKey, plan.features, plan.billingInterval);
+            const planBillingHref = (() => {
+              const params = new URLSearchParams();
+              if (promoDraft.trim()) params.set("promo", promoDraft.trim());
+              params.set("plan", plan.planKey);
+              return `/billing?${params.toString()}`;
+            })();
+            return (
+              <article
+                key={plan.planKey}
+                className={`plan-card${planUnlocksPro(plan.features) || plan.planKey === "pro" ? " is-pro" : ""}${isCurrent ? " is-current" : ""}`}
+              >
+                <header className="plan-card-head">
+                  <strong>{plan.title}</strong>
+                  <span className="plan-card-price">
+                    {priceLabel}{" "}
+                    {isPaid ? (
+                      <span className="note">{billingIntervalLabel(plan.billingInterval).toLowerCase()}</span>
+                    ) : null}
+                  </span>
+                </header>
+                <p className="note">{plan.description}</p>
+                <ul className="plan-feature-list">
+                  {lines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                {isCurrent ? <p className="plan-card-badge">Current plan</p> : null}
+                {!entitlement.signedIn && plan.planKey === "free" ? (
+                  <p className="plan-card-badge">Sign in to unlock Free</p>
+                ) : null}
+                {isPaid && !isCurrent ? (
+                  <>
+                    <label className="field plan-promo-field">
+                      Discount / promo code
+                      <div className="billing-promo-row">
+                        <input
+                          value={promoDraft}
+                          autoCapitalize="characters"
+                          placeholder="FESTIVE20"
+                          onChange={(event) => setPromoDraft(event.target.value.toUpperCase())}
+                        />
+                      </div>
+                    </label>
+                    <a className="upgrade-cta" href={planBillingHref}>
+                      Choose {plan.title}
+                    </a>
+                  </>
+                ) : null}
+                {isPaid && isCurrent ? (
+                  <a className="upgrade-cta" href={billingHref}>
+                    Manage billing
+                  </a>
+                ) : null}
+              </article>
+            );
+          })}
         </div>
+
+        {entitlement.signedIn ? (
+          <section className="hub-card" style={{ marginTop: 18 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+              <h2 style={{ margin: 0, fontSize: "1.05rem" }}>Invoices</h2>
+              <button type="button" className="ghost" disabled={invoicesLoading} onClick={() => void loadInvoices()}>
+                {invoicesLoading ? "Loading…" : invoices.length ? "Refresh" : "Load invoices"}
+              </button>
+            </div>
+            {invoices.length === 0 ? (
+              <p className="note">{invoicesLoading ? "Loading…" : "No invoices loaded yet."}</p>
+            ) : (
+              <ul className="plan-feature-list">
+                {invoices.map((invoice) => {
+                  const amount = invoice.amount_cents / 100;
+                  const label =
+                    invoice.currency.toUpperCase() === "INR"
+                      ? `₹${amount.toFixed(amount % 1 ? 2 : 0)}`
+                      : `$${amount.toFixed(amount % 1 ? 2 : 0)}`;
+                  return (
+                    <li key={invoice.id}>
+                      {label} · {invoice.plan_key} · {invoice.status} ·{" "}
+                      {new Date(invoice.created_at).toLocaleDateString()}{" "}
+                      <button
+                        type="button"
+                        className="ghost"
+                        onClick={() => void downloadInvoice(invoice.id, invoice.download_url)}
+                      >
+                        Download
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        ) : null}
         <AdSlot slotKey="subscription_footer_banner" />
       </div>
     );

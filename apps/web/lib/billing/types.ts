@@ -1,11 +1,19 @@
-import { parsePlanFeatures, type BillingRegion, type PlanCatalogEntry, type PlanKey } from "@dss/core";
+import {
+  parseBillingInterval,
+  parsePlanFeatures,
+  type BillingInterval,
+  type BillingRegion,
+  type PlanCatalogEntry,
+  type PlanKey,
+} from "@dss/core";
 
 export type CatalogRow = {
-  plan_key: PlanKey;
+  plan_key: string;
   title: string;
   description: string;
   price_inr_paise: number;
   price_usd_cents: number;
+  billing_interval?: BillingInterval | string | null;
   features: unknown;
   active: boolean;
 };
@@ -13,6 +21,7 @@ export type CatalogRow = {
 export type PromoRow = {
   id: string;
   code: string;
+  name?: string | null;
   percent_off: number | null;
   amount_off_inr_paise: number | null;
   amount_off_usd_cents: number | null;
@@ -41,6 +50,7 @@ export function catalogRowToEntry(row: CatalogRow, fallback: PlanCatalogEntry): 
     description: row.description || fallback.description,
     priceInrPaise: row.price_inr_paise,
     priceUsdCents: row.price_usd_cents,
+    billingInterval: parseBillingInterval(row.billing_interval, fallback.billingInterval),
     features: parsePlanFeatures(row.features, fallback.features),
     active: row.active,
   };

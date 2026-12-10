@@ -1,5 +1,5 @@
 import type { BillingRegion, PlanCatalogEntry } from "@dss/core";
-import { loadProPlan } from "./catalog";
+import { loadPlanByKey, loadProPlan } from "./catalog";
 import { validatePromo } from "./promos";
 import type { PricedCheckout } from "./types";
 
@@ -7,9 +7,20 @@ export async function priceProCheckout(input: {
   region: BillingRegion;
   userId: string;
   promoCode?: string | null;
+  planKey?: string | null;
 }): Promise<{ ok: true; priced: PricedCheckout } | { ok: false; error: string; status?: number }> {
-  const plan = await loadProPlan();
-  if (!plan.active) return { ok: false, error: "Pro is not available right now.", status: 503 };
+  const requested = input.planKey?.trim().toLowerCase();
+  let plan: PlanCatalogEntry;
+  if (requested && requested !== "free") {
+    const found = await loadPlanByKey(requested);
+    if (!found) return { ok: false, error: "Plan not found.", status: 404 };
+    if (!found.active) return { ok: false, error: "That plan is not available.", status: 503 };
+    plan = found;
+  } else {
+    plan = await loadProPlan();
+  }
+  if (plan.planKey === "free") return { ok: false, error: "Free plan does not require checkout.", status: 400 };
+  if (!plan.active) return { ok: false, error: "Plan is not available right now.", status: 503 };
 
   const baseAmount = input.region === "IN" ? plan.priceInrPaise : plan.priceUsdCents;
   const currency = input.region === "IN" ? "INR" : "USD";

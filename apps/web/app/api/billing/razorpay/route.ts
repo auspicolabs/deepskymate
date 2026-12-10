@@ -67,15 +67,17 @@ export async function POST(request: Request): Promise<Response> {
     if (!userId || !payment?.id) {
       return Response.json({ error: "Missing user or payment id." }, { status: 400 });
     }
+    const planKey = payment?.notes?.plan_key || "pro";
     const grant = await grantProLifetime({
       userId,
       provider: "razorpay",
+      planKey,
       externalPaymentId: payment.id,
       amountCents: payment.amount ?? 0,
       currency: (payment.currency ?? "INR").toUpperCase(),
       promoCode: payment.notes?.promo_code || null,
       promoCodeId: payment.notes?.promo_code_id || null,
-      raw: { orderId: payment.order_id, eventType },
+      raw: { orderId: payment.order_id, eventType, plan_key: planKey },
     });
     if (grant.error) return Response.json({ error: grant.error }, { status: 500 });
   }

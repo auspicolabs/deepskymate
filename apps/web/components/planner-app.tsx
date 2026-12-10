@@ -7,6 +7,7 @@ import { PlannerHubPage } from "./planner-hub";
 import { ProfileHubPage } from "./profile-hub";
 import { PlannerProvider } from "./planner-context";
 import { COPYRIGHT_LINE, FOOTER_NAV_LINKS, FOOTER_SOCIAL_LINKS } from "@/lib/app-meta";
+import { useEntitlement } from "@/lib/use-entitlement";
 import { initWebSentry } from "@/lib/sentry";
 import { usePlanner } from "@/lib/use-planner";
 
@@ -38,22 +39,7 @@ export function PlannerApp() {
           <div className="shell-inner">
             <header className="app-head">
               <div className="min-bar">
-                <div className="brand">
-                  <button
-                    type="button"
-                    className="brand-home"
-                    aria-label="DeepSkyMate — go to Tonight"
-                    onClick={() => setTab("tonight")}
-                  >
-                    <img
-                      className="brand-lockup brand-lockup-dark"
-                      src="/deepskymate-logo-dark.svg"
-                      alt=""
-                      width={300}
-                      height={71}
-                    />
-                  </button>
-                </div>
+                <AppBrand onGoTonight={() => setTab("tonight")} />
                 <div className="main-tabs-row">
                   <nav className="main-tabs" aria-label="Main">
                     <TabButton id="tonight" label="Tonight" active={tab === "tonight"} onSelect={setTab} />
@@ -139,6 +125,35 @@ function SocialIcon({ id }: { id: (typeof FOOTER_SOCIAL_LINKS)[number]["id"] }) 
         d="M17.7 3H20.5l-6.3 7.2L21.5 21h-5.6l-4.4-5.7L6.3 21H3.5l6.8-7.7L2.7 3h5.7l4 5.2L17.7 3zm-1 16.2h1.6L7.5 4.7H5.8l10.9 14.5z"
       />
     </svg>
+  );
+}
+
+function AppBrand({ onGoTonight }: { onGoTonight: () => void }) {
+  const { entitlement } = useEntitlement();
+  return (
+    <div className="brand">
+      <div className="brand-row">
+        <button
+          type="button"
+          className="brand-home"
+          aria-label="DeepSkyMate — go to Tonight"
+          onClick={onGoTonight}
+        >
+          <img
+            className="brand-lockup brand-lockup-dark"
+            src="/deepskymate-logo-dark.svg"
+            alt=""
+            width={300}
+            height={71}
+          />
+        </button>
+        {entitlement.isPro ? (
+          <span className="pro-mark" title="Pro lifetime unlock">
+            Pro
+          </span>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@ export type PlanKey = "free" | "pro";
 export type EntitlementTier = "guest" | "free" | "pro";
 export type AdMode = "standard" | "minimal" | "none";
 export type BillingRegion = "IN" | "ROW";
+export type BillingInterval = "one_time" | "monthly" | "yearly";
 
 export type PlanFeatures = {
   lists: boolean;
@@ -14,23 +15,42 @@ export type PlanFeatures = {
 };
 
 export type PlanCatalogEntry = {
-  planKey: PlanKey;
+  planKey: PlanKey | string;
   title: string;
   description: string;
   priceInrPaise: number;
   priceUsdCents: number;
+  billingInterval: BillingInterval;
   features: PlanFeatures;
   active: boolean;
 };
 
 export type Entitlement = {
   tier: EntitlementTier;
-  planKey: PlanKey;
+  planKey: PlanKey | string;
   title: string;
   features: PlanFeatures;
   signedIn: boolean;
   isPro: boolean;
 };
+
+export function planUnlocksPro(features: PlanFeatures): boolean {
+  return features.advancedPlanners || features.imagingPlans;
+}
+
+export function sortPlanEntries(plans: PlanCatalogEntry[]): PlanCatalogEntry[] {
+  const rank = (plan: PlanCatalogEntry): number => {
+    if (plan.planKey === "free") return 0;
+    if (plan.planKey === "pro") return 1;
+    if (plan.priceInrPaise <= 0 && plan.priceUsdCents <= 0) return 2;
+    return 3;
+  };
+  return [...plans].sort((a, b) => {
+    const byRank = rank(a) - rank(b);
+    if (byRank !== 0) return byRank;
+    return a.title.localeCompare(b.title);
+  });
+}
 
 const GUEST_FEATURES: PlanFeatures = {
   lists: false,
@@ -69,6 +89,7 @@ export const DEFAULT_PLAN_CATALOG: Record<PlanKey, PlanCatalogEntry> = {
     description: "Tonight planning plus signed-in lists, equipment, and locations.",
     priceInrPaise: 0,
     priceUsdCents: 0,
+    billingInterval: "one_time",
     features: FREE_FEATURES,
     active: true,
   },
@@ -78,10 +99,32 @@ export const DEFAULT_PLAN_CATALOG: Record<PlanKey, PlanCatalogEntry> = {
     description: "Lifetime unlock: all planner modules and imaging plans, with minimal ads.",
     priceInrPaise: 50000,
     priceUsdCents: 1000,
+    billingInterval: "one_time",
     features: PRO_FEATURES,
     active: true,
   },
 };
+
+export function parseBillingInterval(raw: unknown, fallback: BillingInterval = "one_time"): BillingInterval {
+  return raw === "monthly" || raw === "yearly" || raw === "one_time" ? raw : fallback;
+}
+
+export function slugifyPlanKey(title: string): string {
+  const slug = title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+  if (/^[a-z][a-z0-9_]{0,31}$/.test(slug)) return slug;
+  return `plan_${Date.now().toString(36).slice(-6)}`;
+}
+
+export function billingIntervalLabel(interval: BillingInterval): string {
+  if (interval === "monthly") return "Monthly";
+  if (interval === "yearly") return "Yearly";
+  return "One-time";
+}
 
 export function parsePlanFeatures(raw: unknown, fallback: PlanFeatures): PlanFeatures {
   if (!raw || typeof raw !== "object") return fallback;
@@ -106,9 +149,14 @@ export function resolveEntitlement(input: {
   signedIn: boolean;
   subscription?: { plan?: string | null; status?: string | null } | null;
   catalog?: Partial<Record<PlanKey, PlanCatalogEntry>> | null;
+  plans?: PlanCatalogEntry[] | null;
 }): Entitlement {
   const freePlan = input.catalog?.free ?? DEFAULT_PLAN_CATALOG.free;
   const proPlan = input.catalog?.pro ?? DEFAULT_PLAN_CATALOG.pro;
+  const plansByKey = new Map<string, PlanCatalogEntry>();
+  for (const plan of input.plans ?? []) plansByKey.set(plan.planKey, plan);
+  if (input.catalog?.free) plansByKey.set("free", input.catalog.free);
+  if (input.catalog?.pro) plansByKey.set("pro", input.catalog.pro);
 
   if (!input.signedIn) {
     return {
@@ -121,11 +169,23 @@ export function resolveEntitlement(input: {
     };
   }
 
-  const isPro =
-    input.subscription?.plan === "pro" &&
-    (input.subscription.status === "active" || input.subscription.status === "trialing");
+  const subPlanKey = (input.subscription?.plan ?? "free").trim().toLowerCase() || "free";
+  const active =
+    input.subscription?.status === "active" || input.subscription?.status === "trialing";
+  const matched = active ? plansByKey.get(subPlanKey) : null;
 
-  if (isPro) {
+  if (matched && planUnlocksPro(matched.features)) {
+    return {
+      tier: "pro",
+      planKey: matched.planKey,
+      title: matched.title,
+      features: matched.features,
+      signedIn: true,
+      isPro: true,
+    };
+  }
+
+  if (subPlanKey === "pro" && active) {
     return {
       tier: "pro",
       planKey: "pro",
@@ -133,6 +193,17 @@ export function resolveEntitlement(input: {
       features: proPlan.features,
       signedIn: true,
       isPro: true,
+    };
+  }
+
+  if (matched) {
+    return {
+      tier: planUnlocksPro(matched.features) ? "pro" : "free",
+      planKey: matched.planKey,
+      title: matched.title,
+      features: matched.features,
+      signedIn: true,
+      isPro: planUnlocksPro(matched.features),
     };
   }
 
@@ -165,25 +236,31 @@ export function detectBillingRegion(timeZone?: string | null): BillingRegion {
   return "ROW";
 }
 
-/** Human-readable feature bullets for Free / Pro comparison cards. */
-export function planFeatureLines(planKey: PlanKey, features: PlanFeatures = planKey === "pro" ? PRO_FEATURES : FREE_FEATURES): string[] {
-  if (planKey === "pro") {
-    return [
-      "Everything in Free",
-      features.advancedPlanners ? "All advanced planner modules" : null,
-      features.imagingPlans ? "Imaging plans" : null,
-      features.adMode === "none" ? "No ads" : features.adMode === "minimal" ? "Minimal ads" : null,
-      "One-time lifetime unlock",
-    ].filter((line): line is string => Boolean(line));
-  }
-  return [
-    "Tonight shortlist",
+/** Human-readable feature bullets for plan comparison cards. */
+export function planFeatureLines(
+  planKey: PlanKey | string,
+  features: PlanFeatures = planKey === "pro" ? PRO_FEATURES : FREE_FEATURES,
+  billingInterval?: BillingInterval,
+): string[] {
+  const lines = [
     features.lists ? "Saved lists" : null,
     features.equipment ? "Equipment library" : null,
     features.locations ? "Saved locations" : null,
     features.catalogue ? "Catalogue browsing" : null,
-    features.adMode === "standard" ? "Supported by ads" : null,
+    features.advancedPlanners ? "Advanced planner modules" : null,
+    features.imagingPlans ? "Imaging plans" : null,
+    features.adMode === "none" ? "No ads" : features.adMode === "minimal" ? "Minimal ads" : "Supported by ads",
   ].filter((line): line is string => Boolean(line));
+
+  if (planKey === "free" && !features.advancedPlanners) {
+    return ["Tonight shortlist", ...lines];
+  }
+  if (billingInterval === "one_time" && (planKey === "pro" || planUnlocksPro(features))) {
+    return [...lines, "One-time unlock"];
+  }
+  if (billingInterval === "monthly") return [...lines, "Billed monthly"];
+  if (billingInterval === "yearly") return [...lines, "Billed yearly"];
+  return lines;
 }
 
 export function applyPromoToAmount(input: {
