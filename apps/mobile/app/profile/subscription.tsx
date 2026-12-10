@@ -140,7 +140,13 @@ export default function SubscriptionScreen() {
               ]}
             >
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
-                <Text style={[styles.body, { fontWeight: "700" }]}>{plan.title}</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "baseline", flex: 1, minWidth: 0 }}>
+                  <Text style={[styles.body, { fontWeight: "700" }]}>{plan.title}</Text>
+                  {isCurrent ? <Text style={styles.accent}>Current plan</Text> : null}
+                  {!entitlement.signedIn && plan.planKey === "free" ? (
+                    <Text style={styles.accent}>Sign in to unlock Free</Text>
+                  ) : null}
+                </View>
                 <Text style={[styles.body, { fontWeight: "700" }]}>
                   {priceLabel}
                   {isPaid ? (
@@ -154,10 +160,6 @@ export default function SubscriptionScreen() {
                   • {line}
                 </Text>
               ))}
-              {isCurrent ? <Text style={styles.accent}>Current plan</Text> : null}
-              {!entitlement.signedIn && plan.planKey === "free" ? (
-                <Text style={styles.accent}>Sign in to unlock Free</Text>
-              ) : null}
               {isPaid && !isCurrent ? (
                 <View style={{ gap: 6 }}>
                   <Text style={styles.label}>Discount / promo code</Text>
@@ -176,13 +178,6 @@ export default function SubscriptionScreen() {
                     onPress={() => void Linking.openURL(billingUrlFor(plan.planKey))}
                   />
                 </View>
-              ) : null}
-              {isPaid && isCurrent ? (
-                <PrimaryButton
-                  theme={theme}
-                  title="Open billing"
-                  onPress={() => void Linking.openURL(billingUrlFor(plan.planKey))}
-                />
               ) : null}
             </View>
           );

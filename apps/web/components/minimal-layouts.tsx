@@ -7,6 +7,7 @@ import { BortlePanel } from "./bortle-panel";
 import { DatePanel } from "./date-panel";
 import { FramingPreview } from "./framing-preview";
 import { LocationPanel } from "./location-panel";
+import { AdSlot } from "./ad-slot";
 import { ObjectDetails, Shortlist } from "./target-panels";
 import { RigPanel } from "./rig-panel";
 import { TargetCsvExport } from "./target-csv-export";
@@ -186,6 +187,7 @@ export function TonightPage() {
           />
         ) : null}
       </div>
+      <AdSlot slotKey="tonight_footer_banner" />
     </div>
   );
 }

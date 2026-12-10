@@ -312,19 +312,6 @@ export function ProfileHubPage() {
 
   if (section === "subscription") {
     const region = detectBillingRegion(planner.site.timezone);
-    const paidPlans = plans.filter(
-      (plan) =>
-        plan.planKey !== "free" &&
-        (plan.priceInrPaise > 0 || plan.priceUsdCents > 0 || planUnlocksPro(plan.features)),
-    );
-    const primaryPaid = paidPlans.find((plan) => plan.planKey === "pro") ?? paidPlans[0] ?? null;
-    const billingHref = (() => {
-      const params = new URLSearchParams();
-      if (promoDraft.trim()) params.set("promo", promoDraft.trim());
-      if (primaryPaid) params.set("plan", primaryPaid.planKey);
-      const query = params.toString();
-      return query ? `/billing?${query}` : "/billing";
-    })();
 
     async function loadInvoices() {
       if (!auth.session?.access_token) return;
@@ -396,7 +383,13 @@ export function ProfileHubPage() {
                 className={`plan-card${planUnlocksPro(plan.features) || plan.planKey === "pro" ? " is-pro" : ""}${isCurrent ? " is-current" : ""}`}
               >
                 <header className="plan-card-head">
-                  <strong>{plan.title}</strong>
+                  <div className="plan-card-title">
+                    <strong>{plan.title}</strong>
+                    {isCurrent ? <span className="plan-card-badge">Current plan</span> : null}
+                    {!entitlement.signedIn && plan.planKey === "free" ? (
+                      <span className="plan-card-badge">Sign in to unlock Free</span>
+                    ) : null}
+                  </div>
                   <span className="plan-card-price">
                     {priceLabel}{" "}
                     {isPaid ? (
@@ -410,10 +403,6 @@ export function ProfileHubPage() {
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-                {isCurrent ? <p className="plan-card-badge">Current plan</p> : null}
-                {!entitlement.signedIn && plan.planKey === "free" ? (
-                  <p className="plan-card-badge">Sign in to unlock Free</p>
-                ) : null}
                 {isPaid && !isCurrent ? (
                   <>
                     <label className="field plan-promo-field">
@@ -431,11 +420,6 @@ export function ProfileHubPage() {
                       Choose {plan.title}
                     </a>
                   </>
-                ) : null}
-                {isPaid && isCurrent ? (
-                  <a className="upgrade-cta" href={billingHref}>
-                    Manage billing
-                  </a>
                 ) : null}
               </article>
             );

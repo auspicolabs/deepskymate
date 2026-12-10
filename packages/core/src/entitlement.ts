@@ -38,6 +38,15 @@ export function planUnlocksPro(features: PlanFeatures): boolean {
   return features.advancedPlanners || features.imagingPlans;
 }
 
+/**
+ * Whether ad placeholders / units should render for this plan.
+ * `none` hides all; `standard` and `minimal` both show placeholders
+ * (density can differ once real ad networks are wired).
+ */
+export function planShowsAds(adMode: AdMode): boolean {
+  return adMode === "standard" || adMode === "minimal";
+}
+
 export function sortPlanEntries(plans: PlanCatalogEntry[]): PlanCatalogEntry[] {
   const rank = (plan: PlanCatalogEntry): number => {
     if (plan.planKey === "free") return 0;
@@ -163,7 +172,11 @@ export function resolveEntitlement(input: {
       tier: "guest",
       planKey: "free",
       title: "Guest",
-      features: GUEST_FEATURES,
+      features: {
+        ...GUEST_FEATURES,
+        // Guest ad chrome follows the Free plan setting from the catalog.
+        adMode: freePlan.features.adMode,
+      },
       signedIn: false,
       isPro: false,
     };

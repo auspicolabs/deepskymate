@@ -420,6 +420,11 @@ export default function TonightScreen() {
         ListEmptyComponent={
           planner.setupReady && !planner.scoring ? <Text style={styles.muted}>Nothing clears the horizon in this view.</Text> : undefined
         }
+        ListFooterComponent={
+          <View style={{ alignItems: "center", paddingVertical: 12 }}>
+            <AdMobBannerSlot slotKey="tonight_footer_banner" />
+          </View>
+        }
       />
 
       <PickerSheet

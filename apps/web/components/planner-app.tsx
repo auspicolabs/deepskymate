@@ -57,15 +57,25 @@ export function PlannerApp() {
             </main>
             <footer className="app-footer">
               <div className="app-footer-main">
-                <a className="app-footer-brand" href="/" aria-label="DeepSkyMate home">
-                  <img
-                    className="brand-lockup brand-lockup-dark"
-                    src="/deepskymate-logo-dark.svg"
-                    alt=""
-                    width={180}
-                    height={43}
-                  />
-                </a>
+                <div className="app-footer-brand-block">
+                  <a className="app-footer-brand" href="/" aria-label="DeepSkyMate home">
+                    <img
+                      className="brand-lockup brand-lockup-dark"
+                      src="/deepskymate-logo-dark.svg"
+                      alt=""
+                      width={120}
+                      height={29}
+                    />
+                  </a>
+                  <div className="app-footer-stores" aria-label="Mobile apps coming soon">
+                    <span className="app-footer-store-badge" title="App Store — coming soon" aria-label="App Store, coming soon">
+                      <AppStoreBadge />
+                    </span>
+                    <span className="app-footer-store-badge" title="Google Play — coming soon" aria-label="Google Play, coming soon">
+                      <GooglePlayBadge />
+                    </span>
+                  </div>
+                </div>
                 <nav className="app-footer-nav" aria-label="Footer">
                   {FOOTER_NAV_LINKS.map((link) => (
                     <a key={link.href} href={link.href}>
@@ -95,6 +105,43 @@ export function PlannerApp() {
         </div>
       </PlannerProvider>
     </AuthProvider>
+  );
+}
+
+function AppStoreBadge() {
+  return (
+    <svg className="app-footer-store-svg" viewBox="0 0 120 40" role="img" aria-hidden="true">
+      <rect width="120" height="40" rx="6" fill="#0b0b0b" stroke="rgba(255,255,255,0.18)" />
+      <path
+        fill="#fff"
+        d="M24.8 20.2c0-2 1.6-3.1 1.7-3.2-.9-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.7-.7-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.3 1 8.3.7 1 1.5 2.1 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.6.7 2.8.7c1.2 0 1.9-1 2.6-2 .8-1.2 1.2-2.3 1.2-2.4 0 0-2.2-.8-2.2-3.3zm-2-5.9c.6-.7 1-1.8.9-2.8-.9 0-2 .6-2.6 1.4-.6.7-1.1 1.7-.9 2.7.9.1 1.9-.5 2.6-1.3z"
+      />
+      <text x="37" y="16.5" fill="#fff" fontFamily="system-ui, Segoe UI, sans-serif" fontSize="7">
+        Download on the
+      </text>
+      <text x="37" y="28.5" fill="#fff" fontFamily="system-ui, Segoe UI, sans-serif" fontSize="11.5" fontWeight="700">
+        App Store
+      </text>
+    </svg>
+  );
+}
+
+function GooglePlayBadge() {
+  return (
+    <svg className="app-footer-store-svg" viewBox="0 0 135 40" role="img" aria-hidden="true">
+      <rect width="135" height="40" rx="6" fill="#0b0b0b" stroke="rgba(255,255,255,0.18)" />
+      <path fill="#34A853" d="M13 9.2 26.5 20 13 30.8V9.2z" />
+      <path fill="#FBBC04" d="M13 30.8 20 26.6 26.5 20z" />
+      <path fill="#EA4335" d="M26.5 20 20 13.4 13 9.2z" />
+      <path fill="#4285F4" d="m13 9.2 13.5 10.8h7.2L17.4 7.8c-.7-.5-1.7-.4-2.3.3L13 9.2z" />
+      <path fill="#4285F4" d="M13 30.8c.3.5.9.8 1.5.8.3 0 .7-.1 1-.3L33.7 20h-7.2L13 30.8z" />
+      <text x="41" y="16.5" fill="#fff" fontFamily="system-ui, Segoe UI, sans-serif" fontSize="7">
+        GET IT ON
+      </text>
+      <text x="41" y="28.5" fill="#fff" fontFamily="system-ui, Segoe UI, sans-serif" fontSize="11.5" fontWeight="700">
+        Google Play
+      </text>
+    </svg>
   );
 }
 

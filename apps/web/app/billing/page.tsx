@@ -226,7 +226,10 @@ function BillingPageInner() {
                 className={`plan-card${planUnlocksPro(plan.features) || plan.planKey === "pro" ? " is-pro" : ""}${isCurrent ? " is-current" : ""}`}
               >
                 <header className="plan-card-head">
-                  <strong>{plan.title}</strong>
+                  <div className="plan-card-title">
+                    <strong>{plan.title}</strong>
+                    {isCurrent ? <span className="plan-card-badge">Current plan</span> : null}
+                  </div>
                   <span className="plan-card-price">
                     {priceLabel}{" "}
                     {isPaid ? (
@@ -240,7 +243,6 @@ function BillingPageInner() {
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-                {isCurrent ? <p className="plan-card-badge">Current plan</p> : null}
                 {isPaid && !isCurrent ? (
                   <>
                     <label className="field plan-promo-field">

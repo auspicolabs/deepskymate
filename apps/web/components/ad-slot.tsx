@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { planShowsAds } from "@dss/core";
 import { useEntitlement } from "@/lib/use-entitlement";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 
 /**
  * Temporary freemium ad chrome for web.
- * Shows a layout placeholder for guest/free users until real AdMob (or web ads) ships.
- * Hidden when entitlement.adMode is minimal/none (Pro).
+ * Visibility follows the active plan's `adMode` from the catalog:
+ * - standard / minimal → show placeholders
+ * - none → hidden
  */
 export function AdSlot({ slotKey, className }: { slotKey: string; className?: string }) {
   const { entitlement } = useEntitlement();
-  const showAds = entitlement.features.adMode === "standard";
+  const adMode = entitlement.features.adMode;
+  const showAds = planShowsAds(adMode);
   const [status, setStatus] = useState("Loading placement…");
 
   useEffect(() => {
@@ -46,8 +49,11 @@ export function AdSlot({ slotKey, className }: { slotKey: string; className?: st
   if (!showAds) return null;
 
   return (
-    <aside className={["ad-slot", className].filter(Boolean).join(" ")} aria-label={`Advertisement placeholder for ${slotKey}`}>
-      <span className="ad-slot-kicker">Ad</span>
+    <aside
+      className={["ad-slot", adMode === "minimal" ? "is-minimal" : "", className].filter(Boolean).join(" ")}
+      aria-label={`Advertisement placeholder for ${slotKey}`}
+    >
+      <span className="ad-slot-kicker">Ad{adMode === "minimal" ? " · minimal" : ""}</span>
       <span className="ad-slot-title">Placeholder · AdMob coming later</span>
       <span className="ad-slot-status">{status}</span>
     </aside>

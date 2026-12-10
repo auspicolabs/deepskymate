@@ -3948,6 +3948,14 @@ html:not([data-theme="night"]) .hour.broken { color: var(--muted); }
   gap: 10px;
 }
 
+.plan-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
 .plan-card-price {
   font-weight: 650;
   white-space: nowrap;
@@ -5041,17 +5049,44 @@ button.equipment-row-main:hover {
   gap: 16px 24px;
 }
 
-.app-footer-brand {
+.app-footer-brand-block {
   justify-self: start;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: max-content;
+}
+
+.app-footer-brand {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
 }
 
 .app-footer-brand img {
-  width: min(160px, 42vw);
+  width: min(112px, 34vw);
   height: auto;
   display: block;
+}
+
+.app-footer-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-footer-store-badge {
+  display: inline-flex;
+  opacity: 0.92;
+  cursor: default;
+}
+
+.app-footer-store-svg {
+  display: block;
+  height: 34px;
+  width: auto;
 }
 
 .app-footer-nav,
@@ -5120,9 +5155,17 @@ button.equipment-row-main:hover {
     text-align: center;
   }
 
-  .app-footer-brand,
+  .app-footer-brand-block,
   .app-footer-social {
     justify-self: center;
+  }
+
+  .app-footer-brand-block {
+    justify-items: center;
+  }
+
+  .app-footer-stores {
+    justify-content: center;
   }
 
   .app-footer-nav,

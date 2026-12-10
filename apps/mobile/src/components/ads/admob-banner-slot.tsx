@@ -1,5 +1,6 @@
 import type { StyleProp, ViewStyle } from "react-native";
 import { Platform, Text, View } from "react-native";
+import { planShowsAds } from "@dss/core";
 import { useEntitlement } from "@/state/entitlement-context";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
@@ -7,10 +8,9 @@ import { useAdPlacement } from "./use-ad-placement";
 
 /**
  * Banner slot for freemium ads.
- *
- * `expo-ads-admob` is incompatible with Expo Go (native module missing → crash on import).
- * Until a custom/dev client ships real AdMob, free/guest users see a temporary placeholder
- * so layout can be verified. Pro (`adMode` minimal/none) stays hidden.
+ * Visibility follows the active plan's `adMode`:
+ * - standard / minimal → show placeholders
+ * - none → hidden
  */
 export function AdMobBannerSlot({
   slotKey,
@@ -30,7 +30,8 @@ export function AdMobBannerSlot({
   const { entitlement } = useEntitlement();
   const { theme } = usePlannerState();
   const c = colors(theme);
-  const showAds = entitlement.features.adMode === "standard";
+  const adMode = entitlement.features.adMode;
+  const showAds = planShowsAds(adMode);
   const { unitId, loading } = useAdPlacement(slotKey);
 
   if (!showAds || Platform.OS === "web") return null;
@@ -59,7 +60,9 @@ export function AdMobBannerSlot({
       ]}
       accessibilityLabel={`Advertisement placeholder for ${slotKey}`}
     >
-      <Text style={{ color: c.faint, fontSize: 11, letterSpacing: 0.8, textTransform: "uppercase" }}>Ad</Text>
+      <Text style={{ color: c.faint, fontSize: 11, letterSpacing: 0.8, textTransform: "uppercase" }}>
+        Ad{adMode === "minimal" ? " · minimal" : ""}
+      </Text>
       <Text style={{ color: c.muted, fontSize: 13, textAlign: "center" }}>Placeholder · AdMob coming later</Text>
       <Text style={{ color: c.faint, fontSize: 11, textAlign: "center" }}>{status}</Text>
     </View>
