@@ -88,13 +88,6 @@ export default function LocationsScreen() {
           )}
         </View>
 
-        <View style={[styles.card, { gap: 6 }]}>
-          <Text style={styles.label}>Tonight active location</Text>
-          <Text style={styles.body}>{planner.site.name}</Text>
-          <Text style={styles.muted}>
-            {planner.site.latitude.toFixed(3)}°, {planner.site.longitude.toFixed(3)}° · {planner.site.timezone}
-          </Text>
-        </View>
         <View style={{ alignItems: "center" }}>
           <AdMobBannerSlot slotKey="locations_footer_banner" />
         </View>

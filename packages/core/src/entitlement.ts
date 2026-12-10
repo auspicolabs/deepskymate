@@ -155,6 +155,37 @@ export function formatPlanPrice(entry: PlanCatalogEntry, region: BillingRegion):
   return `$${dollars % 1 === 0 ? dollars.toFixed(0) : dollars.toFixed(2)}`;
 }
 
+/** Infer checkout region from timezone (India → INR / Razorpay; otherwise USD / Stripe). */
+export function detectBillingRegion(timeZone?: string | null): BillingRegion {
+  const tz =
+    (timeZone && timeZone.trim()) ||
+    (typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "") ||
+    "";
+  if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") return "IN";
+  return "ROW";
+}
+
+/** Human-readable feature bullets for Free / Pro comparison cards. */
+export function planFeatureLines(planKey: PlanKey, features: PlanFeatures = planKey === "pro" ? PRO_FEATURES : FREE_FEATURES): string[] {
+  if (planKey === "pro") {
+    return [
+      "Everything in Free",
+      features.advancedPlanners ? "All advanced planner modules" : null,
+      features.imagingPlans ? "Imaging plans" : null,
+      features.adMode === "none" ? "No ads" : features.adMode === "minimal" ? "Minimal ads" : null,
+      "One-time lifetime unlock",
+    ].filter((line): line is string => Boolean(line));
+  }
+  return [
+    "Tonight shortlist",
+    features.lists ? "Saved lists" : null,
+    features.equipment ? "Equipment library" : null,
+    features.locations ? "Saved locations" : null,
+    features.catalogue ? "Catalogue browsing" : null,
+    features.adMode === "standard" ? "Supported by ads" : null,
+  ].filter((line): line is string => Boolean(line));
+}
+
 export function applyPromoToAmount(input: {
   amount: number;
   percentOff?: number | null;

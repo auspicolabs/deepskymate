@@ -4,20 +4,34 @@ import DateTimePicker, { type DateTimePickerEvent } from "@react-native-communit
 import { colors, type ThemeName } from "@/theme/tokens";
 import { useThemeStyles } from "./ui";
 
-/** Convert YYYY-MM-DD → MM-DD-YYYY for display. */
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/** Convert YYYY-MM-DD → D-Mmm-YYYY for display (e.g. 10-Dec-2026). */
 export function isoToDisplayDate(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match?.[1] || !match[2] || !match[3]) return iso;
-  return `${match[2]}-${match[3]}-${match[1]}`;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const abbr = MONTH_ABBR[month - 1];
+  if (!abbr || day < 1 || day > 31) return iso;
+  return `${day}-${abbr}-${match[1]}`;
 }
 
-/** Convert MM-DD-YYYY (or close variants) → YYYY-MM-DD, or null if invalid. */
+/** Convert D-mmm-YYYY or MM-DD-YYYY → YYYY-MM-DD, or null if invalid. */
 export function displayToIsoDate(display: string): string | null {
-  const match = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(display.trim());
-  if (!match?.[1] || !match[2] || !match[3]) return null;
-  const month = Number(match[1]);
-  const day = Number(match[2]);
-  const year = Number(match[3]);
+  const raw = display.trim();
+  const named = /^(\d{1,2})[-/\s]?([A-Za-z]{3})[-/\s]?(\d{4})$/.exec(raw);
+  if (named?.[1] && named[2] && named[3]) {
+    const month = MONTH_ABBR.findIndex((abbr) => abbr.toLowerCase() === named[2].toLowerCase()) + 1;
+    if (month < 1) return null;
+    return toValidIso(Number(named[3]), month, Number(named[1]));
+  }
+  const numeric = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(raw);
+  if (!numeric?.[1] || !numeric[2] || !numeric[3]) return null;
+  return toValidIso(Number(numeric[3]), Number(numeric[1]), Number(numeric[2]));
+}
+
+function toValidIso(year: number, month: number, day: number): string | null {
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
@@ -93,7 +107,8 @@ export function DateField({
             paddingLeft: compact ? 8 : 12,
             paddingRight: compact ? 2 : 6,
             gap: 2,
-            minHeight: compact ? 40 : undefined,
+            minHeight: compact ? 36 : undefined,
+            height: compact ? 36 : undefined,
           },
         ]}
       >
@@ -103,7 +118,8 @@ export function DateField({
             minWidth: 0,
             color: c.text,
             fontSize: compact ? 13 : 15,
-            paddingVertical: compact ? 8 : 10,
+            paddingVertical: compact ? 0 : 10,
+            ...(Platform.OS === "android" ? { includeFontPadding: false, textAlignVertical: "center" as const } : null),
           }}
           value={text}
           onChangeText={commitText}
@@ -111,10 +127,10 @@ export function DateField({
             const iso = displayToIsoDate(text);
             setText(iso ? isoToDisplayDate(iso) : isoToDisplayDate(valueIso));
           }}
-          placeholder="MM-DD-YYYY"
+          placeholder="10-Dec-2026"
           placeholderTextColor={c.faint}
-          keyboardType="numbers-and-punctuation"
           autoCapitalize="none"
+          autoCorrect={false}
           accessibilityLabel={label}
         />
         <Pressable

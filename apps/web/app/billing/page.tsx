@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { formatPlanPrice, type BillingRegion } from "@dss/core";
+import { useSearchParams } from "next/navigation";
+import { detectBillingRegion, formatPlanPrice, planFeatureLines, type BillingRegion } from "@dss/core";
 import { useAuth } from "@/components/auth-context";
 import { AuthModal } from "@/components/auth-modal";
 import { useEntitlement } from "@/lib/use-entitlement";
@@ -11,16 +12,6 @@ declare global {
   interface Window {
     Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
   }
-}
-
-function defaultRegion(): BillingRegion {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") return "IN";
-  } catch {
-    /* ignore */
-  }
-  return "ROW";
 }
 
 async function loadRazorpayScript(): Promise<boolean> {
@@ -35,10 +26,11 @@ async function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-export default function BillingPage() {
+function BillingPageInner() {
   const auth = useAuth();
+  const searchParams = useSearchParams();
   const { entitlement, catalog, loading, refresh } = useEntitlement();
-  const [region, setRegion] = useState<BillingRegion>("IN");
+  const [region, setRegion] = useState<BillingRegion>("ROW");
   const [promoCode, setPromoCode] = useState("");
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
   const [previewAmount, setPreviewAmount] = useState<number | null>(null);
@@ -47,15 +39,22 @@ export default function BillingPage() {
   const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
-    setRegion(defaultRegion());
+    setRegion(detectBillingRegion());
   }, []);
 
+  useEffect(() => {
+    const fromQuery = searchParams.get("promo")?.trim().toUpperCase() ?? "";
+    if (fromQuery) setPromoCode(fromQuery);
+  }, [searchParams]);
+
   const proPriceLabel = useMemo(() => formatPlanPrice(catalog.pro, region), [catalog.pro, region]);
+  const freeLines = useMemo(() => planFeatureLines("free", catalog.free.features), [catalog.free.features]);
+  const proLines = useMemo(() => planFeatureLines("pro", catalog.pro.features), [catalog.pro.features]);
   const displayAmount =
     previewAmount != null
       ? region === "IN"
         ? `₹${(previewAmount / 100).toFixed(previewAmount % 100 === 0 ? 0 : 2)}`
-      : `$${(previewAmount / 100).toFixed(previewAmount % 100 === 0 ? 0 : 2)}`
+        : `$${(previewAmount / 100).toFixed(previewAmount % 100 === 0 ? 0 : 2)}`
       : proPriceLabel;
 
   async function applyPromo() {
@@ -166,13 +165,14 @@ export default function BillingPage() {
 
   return (
     <main className="billing-page">
-      <div className="billing-card">
+      <div className="billing-card billing-card-wide">
         <p className="billing-eyebrow">
           <Link href="/">← DeepSkyMate</Link>
         </p>
-        <h1>Upgrade to Pro</h1>
+        <h1>Plans</h1>
         <p className="note">
-          One-time lifetime unlock. India pays in INR via Razorpay; everyone else uses Stripe (USD).
+          One-time lifetime Pro unlock. Price and checkout currency are based on your location
+          {region === "IN" ? " (India · Razorpay)." : " (international · Stripe)."}
         </p>
 
         {loading ? <p className="note">Loading plan…</p> : null}
@@ -184,76 +184,61 @@ export default function BillingPage() {
           </div>
         ) : (
           <>
-            <div className="billing-region">
-              <button
-                type="button"
-                className={region === "IN" ? "primary" : "ghost"}
-                onClick={() => {
-                  setRegion("IN");
-                  setPreviewAmount(null);
-                  setPromoMessage(null);
-                }}
-              >
-                India (₹)
-              </button>
-              <button
-                type="button"
-                className={region === "ROW" ? "primary" : "ghost"}
-                onClick={() => {
-                  setRegion("ROW");
-                  setPreviewAmount(null);
-                  setPromoMessage(null);
-                }}
-              >
-                International ($)
-              </button>
-            </div>
-
-            <div className="billing-tiers">
-              <div className="billing-tier">
-                <strong>{catalog.free.title}</strong>
+            <div className="plan-cards">
+              <article className="plan-card">
+                <header className="plan-card-head">
+                  <strong>{catalog.free.title}</strong>
+                  <span className="plan-card-price">Free</span>
+                </header>
                 <p className="note">{catalog.free.description}</p>
-                <p>
-                  <strong>Free</strong>
-                </p>
-              </div>
-              <div className="billing-tier is-pro">
-                <strong>{catalog.pro.title}</strong>
+                <ul className="plan-feature-list">
+                  {freeLines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </article>
+              <article className="plan-card is-pro">
+                <header className="plan-card-head">
+                  <strong>{catalog.pro.title}</strong>
+                  <span className="plan-card-price">
+                    {displayAmount} <span className="note">one-time</span>
+                  </span>
+                </header>
                 <p className="note">{catalog.pro.description}</p>
-                <p>
-                  <strong>{displayAmount}</strong> <span className="note">one-time</span>
-                </p>
-              </div>
+                <ul className="plan-feature-list">
+                  {proLines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <label className="field plan-promo-field">
+                  Discount / promo code
+                  <div className="billing-promo-row">
+                    <input
+                      value={promoCode}
+                      autoCapitalize="characters"
+                      placeholder="FESTIVE20"
+                      onChange={(event) => {
+                        setPromoCode(event.target.value.toUpperCase());
+                        setPreviewAmount(null);
+                      }}
+                    />
+                    <button type="button" className="ghost" disabled={busy || !promoCode.trim()} onClick={() => void applyPromo()}>
+                      Apply
+                    </button>
+                  </div>
+                </label>
+                {promoMessage ? <p className="note">{promoMessage}</p> : null}
+                {!auth.user ? (
+                  <button type="button" className="upgrade-cta" onClick={() => setAuthOpen(true)}>
+                    Sign in to purchase
+                  </button>
+                ) : (
+                  <button type="button" className="upgrade-cta" disabled={busy} onClick={() => void startCheckout()}>
+                    {busy ? "Working…" : `Unlock Pro · ${displayAmount}`}
+                  </button>
+                )}
+              </article>
             </div>
-
-            <label className="field">
-              Promo code
-              <div className="billing-promo-row">
-                <input
-                  value={promoCode}
-                  autoCapitalize="characters"
-                  placeholder="FESTIVE20"
-                  onChange={(event) => {
-                    setPromoCode(event.target.value.toUpperCase());
-                    setPreviewAmount(null);
-                  }}
-                />
-                <button type="button" className="ghost" disabled={busy || !promoCode.trim()} onClick={() => void applyPromo()}>
-                  Apply
-                </button>
-              </div>
-            </label>
-            {promoMessage ? <p className="note">{promoMessage}</p> : null}
-
-            {!auth.user ? (
-              <button type="button" className="primary" onClick={() => setAuthOpen(true)}>
-                Sign in to purchase
-              </button>
-            ) : (
-              <button type="button" className="primary" disabled={busy} onClick={() => void startCheckout()}>
-                {busy ? "Working…" : `Unlock Pro · ${displayAmount}`}
-              </button>
-            )}
           </>
         )}
 
@@ -261,5 +246,13 @@ export default function BillingPage() {
       </div>
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </main>
+  );
+}
+
+export default function BillingPage() {
+  return (
+    <Suspense fallback={<main className="billing-page"><div className="billing-card"><p className="note">Loading…</p></div></main>}>
+      <BillingPageInner />
+    </Suspense>
   );
 }

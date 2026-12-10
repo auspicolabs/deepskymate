@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   LayoutChangeEvent,
   Modal,
@@ -14,6 +14,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { DeviceMotion, Magnetometer } from "expo-sensors";
 import {
   horizontalCoords,
+  horizontalCoordsMany,
   objectTitle,
   primaryDesignation,
   type DeepSkyObject,
@@ -21,8 +22,17 @@ import {
 } from "@dss/core";
 import { constellationName } from "@dss/data";
 import catalog from "@/data/sky-catalog.json";
+import { ThemeIcon } from "@/components/theme-fab";
+import { usePlannerState } from "@/state/planner-context";
 import { colors, type ThemeName } from "@/theme/tokens";
-import { projectToScreen, shortestDelta, starRadius, wrap360, type LookDirection } from "./sky-math";
+import {
+  buildViewBasis,
+  projectWithBasis,
+  shortestDelta,
+  starRadius,
+  wrap360,
+  type LookDirection,
+} from "./sky-math";
 
 type SkyStar = {
   id: string;
@@ -57,13 +67,16 @@ type Props = {
   locationReady: boolean;
   target: DeepSkyObject | null;
   popularDsos: DeepSkyObject[];
+  /** Pause sensors/timers when the Sky tab is not visible. */
+  active?: boolean;
 };
 
-export function SkyExplorer({ theme, site, locationReady, target, popularDsos }: Props) {
+export function SkyExplorer({ theme, site, locationReady, target, popularDsos, active = true }: Props) {
+  const planner = usePlannerState();
   const c = colors(theme);
+  const focused = active;
+  const nextTheme: ThemeName = theme === "dark" ? "night" : "dark";
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [heading, setHeading] = useState(0);
-  const [pitch, setPitch] = useState(25);
   const [sensorNote, setSensorNote] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const [look, setLook] = useState<LookDirection>({ azimuthDeg: 0, altitudeDeg: 25 });
@@ -77,11 +90,39 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
   const [showDsos, setShowDsos] = useState(true);
   const [focus, setFocus] = useState<FocusTarget | null>(null);
   const [fovDeg, setFovDeg] = useState(FOV_DEFAULT);
+  const lookRef = useRef(look);
+  const pendingLook = useRef<LookDirection | null>(null);
+  const lookRaf = useRef<number | null>(null);
+
+  const commitLook = useCallback((next: LookDirection) => {
+    const prev = lookRef.current;
+    if (
+      Math.abs(shortestDelta(prev.azimuthDeg, next.azimuthDeg)) < 0.35 &&
+      Math.abs(prev.altitudeDeg - next.altitudeDeg) < 0.35
+    ) {
+      return;
+    }
+    pendingLook.current = next;
+    if (lookRaf.current != null) return;
+    lookRaf.current = requestAnimationFrame(() => {
+      lookRaf.current = null;
+      const pending = pendingLook.current;
+      if (!pending) return;
+      pendingLook.current = null;
+      lookRef.current = pending;
+      setLook(pending);
+    });
+  }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15000);
+    lookRef.current = look;
+  }, [look]);
+
+  useEffect(() => {
+    if (!focused) return;
+    const timer = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(timer);
-  }, []);
+  }, [focused]);
 
   useEffect(() => {
     if (!target) return;
@@ -96,8 +137,11 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
   }, [target?.id]);
 
   useEffect(() => {
+    if (!focused || manual) return;
     let magSub: { remove: () => void } | null = null;
     let motionSub: { remove: () => void } | null = null;
+    let heading = lookRef.current.azimuthDeg;
+    let pitch = lookRef.current.altitudeDeg;
     void (async () => {
       const magOk = await Magnetometer.isAvailableAsync();
       if (!magOk) {
@@ -105,69 +149,72 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
         setManual(true);
         return;
       }
-      Magnetometer.setUpdateInterval(120);
+      Magnetometer.setUpdateInterval(220);
       magSub = Magnetometer.addListener((data) => {
-        const angle = (Math.atan2(data.y, data.x) * 180) / Math.PI;
-        setHeading(wrap360(angle));
+        heading = wrap360((Math.atan2(data.y, data.x) * 180) / Math.PI);
+        commitLook({ azimuthDeg: heading, altitudeDeg: pitch });
       });
       const motionOk = await DeviceMotion.isAvailableAsync();
       if (motionOk) {
-        DeviceMotion.setUpdateInterval(120);
+        DeviceMotion.setUpdateInterval(220);
         motionSub = DeviceMotion.addListener((event) => {
           const beta = event.rotation?.beta;
           if (typeof beta !== "number") return;
-          const alt = Math.max(-10, Math.min(80, (beta * 180) / Math.PI));
-          setPitch(alt);
+          pitch = Math.max(-10, Math.min(80, (beta * 180) / Math.PI));
+          commitLook({ azimuthDeg: heading, altitudeDeg: pitch });
         });
       }
     })();
     return () => {
       magSub?.remove();
       motionSub?.remove();
+      if (lookRaf.current != null) {
+        cancelAnimationFrame(lookRaf.current);
+        lookRaf.current = null;
+      }
     };
-  }, []);
-
-  useEffect(() => {
-    if (manual) return;
-    setLook({ azimuthDeg: heading, altitudeDeg: pitch });
-  }, [manual, heading, pitch]);
+  }, [focused, manual, commitLook]);
 
   const starHoriz = useMemo(() => {
     if (!locationReady || size.width < 10) return new Map<string, { az: number; alt: number }>();
-    const map = new Map<string, { az: number; alt: number }>();
-    for (const star of STARS) {
-      const coords = horizontalCoords(star.raDeg, star.decDeg, now, site);
-      map.set(star.id, { az: coords.azimuthDeg, alt: coords.altitudeDeg });
+    const map = horizontalCoordsMany(STARS, now, site);
+    const out = new Map<string, { az: number; alt: number }>();
+    for (const [id, coords] of map) {
+      out.set(id, { az: coords.azimuthDeg, alt: coords.altitudeDeg });
     }
-    return map;
+    return out;
   }, [locationReady, now, site, size.width]);
 
   const dsoHoriz = useMemo(() => {
-    if (!locationReady || size.width < 10) return new Map<string, { az: number; alt: number }>();
-    const map = new Map<string, { az: number; alt: number }>();
-    for (const object of popularDsos) {
-      const coords = horizontalCoords(object.raDeg, object.decDeg, now, site);
-      map.set(object.id, { az: coords.azimuthDeg, alt: coords.altitudeDeg });
+    if (!locationReady || size.width < 10 || !showDsos) {
+      return new Map<string, { az: number; alt: number }>();
     }
-    return map;
-  }, [locationReady, now, site, size.width, popularDsos]);
+    const map = horizontalCoordsMany(popularDsos, now, site);
+    const out = new Map<string, { az: number; alt: number }>();
+    for (const [id, coords] of map) {
+      out.set(id, { az: coords.azimuthDeg, alt: coords.altitudeDeg });
+    }
+    return out;
+  }, [locationReady, now, site, size.width, popularDsos, showDsos]);
 
   const focusHoriz = useMemo(() => {
     if (!focus || !locationReady) return null;
     return horizontalCoords(focus.raDeg, focus.decDeg, now, site);
   }, [focus, locationReady, now, site]);
 
+  const viewBasis = useMemo(() => buildViewBasis(look, fovDeg), [look, fovDeg]);
+
   const projectedStars = useMemo(() => {
     const out: { star: SkyStar; x: number; y: number }[] = [];
     for (const star of STARS) {
       const horiz = starHoriz.get(star.id);
       if (!horiz || horiz.alt < -2) continue;
-      const point = projectToScreen(horiz.az, horiz.alt, look, size.width, size.height, fovDeg);
+      const point = projectWithBasis(horiz.az, horiz.alt, viewBasis, size.width, size.height);
       if (!point) continue;
       out.push({ star, x: point.x, y: point.y });
     }
     return out;
-  }, [starHoriz, look, size, fovDeg]);
+  }, [starHoriz, viewBasis, size.width, size.height]);
 
   const projectedDsos = useMemo(() => {
     if (!showDsos) return [] as { object: DeepSkyObject; x: number; y: number }[];
@@ -175,12 +222,12 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
     for (const object of popularDsos) {
       const horiz = dsoHoriz.get(object.id);
       if (!horiz || horiz.alt < -1) continue;
-      const point = projectToScreen(horiz.az, horiz.alt, look, size.width, size.height, fovDeg);
+      const point = projectWithBasis(horiz.az, horiz.alt, viewBasis, size.width, size.height);
       if (!point) continue;
       out.push({ object, x: point.x, y: point.y });
     }
     return out;
-  }, [showDsos, popularDsos, dsoHoriz, look, size, fovDeg]);
+  }, [showDsos, popularDsos, dsoHoriz, viewBasis, size.width, size.height]);
 
   const projectedLines = useMemo(() => {
     if (!showLines) return [] as { key: string; x1: number; y1: number; x2: number; y2: number }[];
@@ -210,19 +257,18 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
   }, [projectedStars, showConstNames]);
 
   const horizonY = useMemo(() => {
-    const point = projectToScreen(look.azimuthDeg, 0, look, size.width, size.height, fovDeg);
+    const point = projectWithBasis(look.azimuthDeg, 0, viewBasis, size.width, size.height);
     return point?.y ?? null;
-  }, [look, size, fovDeg]);
+  }, [look.azimuthDeg, viewBasis, size.width, size.height]);
 
   const focusProjection = useMemo(() => {
     if (!focusHoriz || size.width < 10) return null;
-    const point = projectToScreen(
+    const point = projectWithBasis(
       focusHoriz.azimuthDeg,
       Math.max(focusHoriz.altitudeDeg, -5),
-      look,
+      viewBasis,
       size.width,
       size.height,
-      fovDeg,
     );
     const daz = shortestDelta(look.azimuthDeg, focusHoriz.azimuthDeg);
     const dalt = focusHoriz.altitudeDeg - look.altitudeDeg;
@@ -236,7 +282,7 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
       up: dalt > 10,
       down: dalt < -10,
     };
-  }, [focusHoriz, look, size, fovDeg]);
+  }, [focusHoriz, look.azimuthDeg, look.altitudeDeg, viewBasis, size.width, size.height]);
 
   function zoomIn() {
     setFovDeg((current) => Math.max(FOV_MIN, current - FOV_STEP));
@@ -250,10 +296,11 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
     .runOnJS(true)
     .onChange((event) => {
       if (!manual) return;
-      setLook((current) => ({
+      const current = lookRef.current;
+      commitLook({
         azimuthDeg: wrap360(current.azimuthDeg - event.changeX * 0.22),
         altitudeDeg: Math.max(-5, Math.min(85, current.altitudeDeg + event.changeY * 0.18)),
-      }));
+      });
     });
 
   const searchHits = useMemo(() => {
@@ -284,10 +331,12 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
     const coords = horizontalCoords(raDeg, decDeg, now, site);
     setFocus(nextFocus);
     setManual(true);
-    setLook({
+    const nextLook = {
       azimuthDeg: coords.azimuthDeg,
       altitudeDeg: Math.max(5, Math.min(75, coords.altitudeDeg)),
-    });
+    };
+    lookRef.current = nextLook;
+    setLook(nextLook);
     setSearchOpen(false);
   }
 
@@ -317,7 +366,7 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
     <View style={styles.root} onLayout={onLayout}>
       <View style={styles.hud}>
         <Text style={[styles.hudText, { color: c.text }]}>
-          Azimuth: {look.azimuthDeg.toFixed(2)}{"  "}Altitude: {look.altitudeDeg.toFixed(2)}
+          Azimuth: {Math.round(look.azimuthDeg)}{"  "}Altitude: {Math.round(look.altitudeDeg)}
         </Text>
         {focus ? (
           <Text style={[styles.focusChip, { color: c.accent }]} numberOfLines={1}>
@@ -366,7 +415,7 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
               })}
               {showStarNames
                 ? projectedStars
-                    .filter((item) => item.star.mag <= 2.4 || item.star.id === focus?.id)
+                    .filter((item) => item.star.mag <= 1.8 || item.star.id === focus?.id)
                     .map((item) => (
                       <SvgText key={`label-${item.star.id}`} x={item.x + 6} y={item.y + 3} fill={c.text} fontSize={10} opacity={0.9}>
                         {item.star.name}
@@ -402,21 +451,23 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
                   />
                 );
               })}
-              {projectedDsos.map((item) => {
-                const label = objectTitle(item.object);
-                return (
-                  <SvgText
-                    key={`dso-label-${item.object.id}`}
-                    x={item.x + 8}
-                    y={item.y + 3}
-                    fill={c.accent}
-                    fontSize={10}
-                    opacity={0.95}
-                  >
-                    {item.object.messier != null ? `M${item.object.messier}` : label}
-                  </SvgText>
-                );
-              })}
+              {projectedDsos
+                .filter((item) => item.object.messier != null || item.object.id === focus?.id)
+                .map((item) => {
+                  const label = objectTitle(item.object);
+                  return (
+                    <SvgText
+                      key={`dso-label-${item.object.id}`}
+                      x={item.x + 8}
+                      y={item.y + 3}
+                      fill={c.accent}
+                      fontSize={10}
+                      opacity={0.95}
+                    >
+                      {item.object.messier != null ? `M${item.object.messier}` : label}
+                    </SvgText>
+                  );
+                })}
               {focusProjection?.point ? (
                 <>
                   <Circle
@@ -490,6 +541,12 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos }:
         />
         <Fab color={c} accessibilityLabel="Search sky" onPress={() => setSearchOpen(true)} icon={<SearchIcon color={c.text} />} />
         <Fab color={c} accessibilityLabel="Sky settings" onPress={() => setSettingsOpen(true)} icon={<SettingsIcon color={c.text} />} />
+        <Fab
+          color={c}
+          accessibilityLabel={`Theme is ${theme === "night" ? "Night vision" : "Dark"}. Switch to ${nextTheme === "night" ? "Night vision" : "Dark"}.`}
+          onPress={() => planner.setTheme(nextTheme)}
+          icon={<ThemeIcon color={c.text} night={theme === "night"} />}
+        />
       </View>
 
       {sensorNote ? (
@@ -709,14 +766,14 @@ const styles = StyleSheet.create({
   centerMessage: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   fabRow: {
     position: "absolute",
-    left: 12,
-    right: 12,
+    left: 8,
+    right: 8,
     bottom: 22,
     zIndex: 6,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
   },
   fab: {
     width: 44,

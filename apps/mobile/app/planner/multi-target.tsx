@@ -262,7 +262,7 @@ export default function MultiTargetPlannerScreen() {
                 <View style={{ flex: 1.35, minWidth: 0 }}>
                   <DateField
                     theme={planner.theme}
-                    label="Night of (MM-DD-YYYY)"
+                    label="Night of"
                     valueIso={planner.date}
                     onChangeIso={planner.setDate}
                     compact

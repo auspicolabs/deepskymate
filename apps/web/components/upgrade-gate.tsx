@@ -25,7 +25,7 @@ export function UpgradeGate({
           Sign in from Profile to unlock Free account features, or upgrade to Pro for all planners.
         </p>
       ) : (
-        <Link className="primary" href={href ?? "/billing"}>
+        <Link className="upgrade-cta" href={href ?? "/billing"}>
           {auth.user ? "Upgrade to Pro" : "View Pro plans"}
         </Link>
       )}

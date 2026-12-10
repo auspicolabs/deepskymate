@@ -72,7 +72,13 @@ export function Shortlist({ detail }: { detail?: ReactNode }) {
   const [customOpen, setCustomOpen] = useState(false);
 
   useEffect(() => {
-    setToolsHost(document.getElementById("tonight-list-tools"));
+    function syncHost() {
+      setToolsHost(document.getElementById("tonight-list-tools"));
+    }
+    syncHost();
+    // Hero tools host can mount a tick later than Shortlist on first paint.
+    const timer = window.setTimeout(syncHost, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const ordered = useMemo(
@@ -296,7 +302,7 @@ function TargetRow({
             name={objectTitle(item.object)}
             typeLabel={objectTypeLabel(item.object.type)}
             magnitude={item.object.magnitude}
-            size={256}
+            size={128}
           />
           <span className="target-copy">
             <span className="target-title">

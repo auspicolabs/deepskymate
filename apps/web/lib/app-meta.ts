@@ -18,3 +18,18 @@ export const TERMS_LAST_UPDATED = "22 November 2026";
 export const APP_URL = "https://auspicolabs.com";
 
 export const COPYRIGHT_LINE = `© ${COPYRIGHT_YEAR} ${COMPANY_SHORT_NAME}. All rights reserved.`;
+
+/** Mid-footer page links (absolute paths on the web app). */
+export const FOOTER_NAV_LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/billing", label: "Pro" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+] as const;
+
+/** Right-footer social profiles (update URLs when handles change). */
+export const FOOTER_SOCIAL_LINKS = [
+  { id: "instagram" as const, href: "https://www.instagram.com/auspicolabs", label: "Instagram" },
+  { id: "facebook" as const, href: "https://www.facebook.com/auspicolabs", label: "Facebook" },
+  { id: "x" as const, href: "https://x.com/auspicolabs", label: "X" },
+] as const;

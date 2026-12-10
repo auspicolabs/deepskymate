@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Image, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import {
@@ -8,31 +8,83 @@ import {
   DEFAULT_CUSTOM_LIST_RANGES,
   TARGET_LIST_FILTERS,
   TARGET_SORT_KEYS,
+  addDaysIso,
   bandLabel,
+  civilDate,
   compareTargetSort,
   customListRangesActive,
   defaultSortDirection,
+  effectiveFocalLengthMm,
   formatImageableHours,
+  hoursBetween,
   listFilterLabel,
   objectTitle,
   objectTypeLabel,
   primaryDesignation,
   shortPlaceName,
+  skyCoverLabel,
+  summarizeForecast,
   targetSortLabel,
+  type ForecastHour,
   type TargetListFilter,
   type TargetSortKey,
 } from "@dss/core";
 import { constellationName } from "@dss/data";
 import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
+import { DateField } from "@/components/date-field";
 import { DualRangeSlider } from "@/components/dual-range-slider";
 import { SettingsSheet } from "@/components/settings-sheet";
 import { TargetThumb } from "@/components/target-thumb";
 import { OfflineBanner, useThemeStyles } from "@/components/ui";
 import { useNetworkOnline } from "@/hooks/use-network";
+import { fetchWeather } from "@/lib/api";
 import { usePlannerState } from "@/state/planner-context";
+import type { Planner } from "@/state/use-planner";
 import { colors } from "@/theme/tokens";
 
 const TONIGHT_AD_EVERY = 5;
+
+const tonightDateNav = StyleSheet.create({
+  btn: {
+    width: 64,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  today: {
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: "center",
+  },
+  chevron: {
+    width: 10,
+    height: 10,
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+  },
+  chevronPrev: {
+    transform: [{ rotate: "-135deg" }],
+  },
+  chevronNext: {
+    transform: [{ rotate: "45deg" }],
+  },
+});
+
+function DateNavChevron({ direction, color }: { direction: "prev" | "next"; color: string }) {
+  return (
+    <View
+      style={[
+        tonightDateNav.chevron,
+        direction === "prev" ? tonightDateNav.chevronPrev : tonightDateNav.chevronNext,
+        { borderColor: color },
+      ]}
+    />
+  );
+}
 
 export default function TonightScreen() {
   const planner = usePlannerState();
@@ -126,7 +178,7 @@ export default function TonightScreen() {
                 />
                 <Text style={[styles.muted, { fontSize: 13 }]}>
                   {planner.locationReady
-                    ? `${place} · ${formatDayLong(planner.date)}`
+                    ? place
                     : planner.placeStatus === "detecting"
                       ? "Detecting location…"
                       : "Set location and date in settings"}
@@ -151,6 +203,90 @@ export default function TonightScreen() {
                 <SettingsGlyph color={c.accent} />
               </Pressable>
             </View>
+            {planner.locationReady ? (
+              <View style={{ gap: 8 }}>
+                <TonightWeatherLine
+                  theme={planner.theme}
+                  latitude={planner.site.latitude}
+                  longitude={planner.site.longitude}
+                  timezone={planner.site.timezone}
+                  date={planner.date}
+                  bortle={planner.bortle}
+                  bortleLoading={planner.bortleLoading}
+                />
+                <Text style={[styles.muted, { fontSize: 13, lineHeight: 18 }]} numberOfLines={2}>
+                  {telescopeChipLabel(planner)} · {flattenerChipLabel(planner)} · {cameraChipLabel(planner)}
+                </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: 8,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: c.lineStrong,
+                    backgroundColor: c.bgRaised,
+                  }}
+                >
+                  <Pressable
+                    onPress={() => planner.setDate(addDaysIso(planner.date, -1))}
+                    accessibilityRole="button"
+                    accessibilityLabel="Previous day"
+                    style={[
+                      tonightDateNav.btn,
+                      { borderColor: c.lineStrong, backgroundColor: c.bgSunken },
+                    ]}
+                  >
+                    <DateNavChevron direction="prev" color={c.text} />
+                  </Pressable>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <DateField
+                      theme={planner.theme}
+                      label="Night of"
+                      valueIso={planner.date}
+                      onChangeIso={planner.setDate}
+                      compact
+                    />
+                  </View>
+                  <Pressable
+                    onPress={() => planner.setDate(civilDate(planner.site.timezone))}
+                    accessibilityRole="button"
+                    accessibilityLabel="Today"
+                    style={[
+                      tonightDateNav.btn,
+                      {
+                        borderColor:
+                          planner.date === civilDate(planner.site.timezone) ? c.accent : c.lineStrong,
+                        backgroundColor: c.bgSunken,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        tonightDateNav.today,
+                        {
+                          color: planner.date === civilDate(planner.site.timezone) ? c.accent : c.text,
+                        },
+                      ]}
+                    >
+                      Today
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => planner.setDate(addDaysIso(planner.date, 1))}
+                    accessibilityRole="button"
+                    accessibilityLabel="Next day"
+                    style={[
+                      tonightDateNav.btn,
+                      { borderColor: c.lineStrong, backgroundColor: c.bgSunken },
+                    ]}
+                  >
+                    <DateNavChevron direction="next" color={c.text} />
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
             <OfflineBanner theme={planner.theme} online={online} />
             {!planner.setupReady ? (
               <View style={styles.card}>
@@ -550,4 +686,95 @@ function formatDayLong(iso: string): string {
   ];
   const month = months[Number(match[2]) - 1] ?? match[2];
   return `${Number(match[3])} ${month} ${match[1]}`;
+}
+
+const REDUCERS: { value: number; label: string }[] = [
+  { value: 1, label: "1.0× flattener or none" },
+  { value: 0.8, label: "0.8× reducer" },
+  { value: 0.75, label: "0.75× reducer" },
+  { value: 0.63, label: "0.63× reducer" },
+  { value: 2, label: "2× Barlow" },
+];
+
+function trimGear(name: string | undefined): string | undefined {
+  if (!name) return undefined;
+  return name.replace(/^(Sky-Watcher|ZWO)\s+/, "");
+}
+
+function telescopeChipLabel(planner: Planner): string {
+  if (planner.focalOverrideMm != null) return `${planner.focalOverrideMm} mm`;
+  const name = trimGear(planner.telescope?.name) ?? "Choose scope…";
+  if (!planner.telescope) return name;
+  if (planner.optics) return `${name} · ${Math.round(planner.optics.focalLengthMm)} mm`;
+  const focalMm = planner.telescope.smart
+    ? (planner.smartMode?.focalLengthMm ?? planner.telescope.focalLengthMm)
+    : effectiveFocalLengthMm(planner.telescope, planner.reducer);
+  return `${name} · ${Math.round(focalMm)} mm`;
+}
+
+function flattenerChipLabel(planner: Planner): string {
+  if (planner.telescope?.smart) return "Built-in optics";
+  return REDUCERS.find((item) => item.value === planner.reducer)?.label ?? `${planner.reducer}×`;
+}
+
+function cameraChipLabel(planner: Planner): string {
+  const name = trimGear(planner.camera?.name) ?? "Choose camera…";
+  if (!planner.camera) return name;
+  if (planner.filterIds.length <= 1) return name;
+  return `${name} · ${planner.filterIds.length} filters`;
+}
+
+function TonightWeatherLine({
+  theme,
+  latitude,
+  longitude,
+  timezone,
+  date,
+  bortle,
+  bortleLoading,
+}: {
+  theme: "dark" | "night";
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  date: string;
+  bortle: number;
+  bortleLoading: boolean;
+}) {
+  const styles = useThemeStyles(theme);
+  const [line, setLine] = useState("Sky cover loading…");
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const weather = await fetchWeather(latitude, longitude, timezone);
+        if (cancelled) return;
+        const hours = (weather.hours ?? []) as ForecastHour[];
+        const endDate = addDaysIso(date, 1);
+        const summary = summarizeForecast(hoursBetween(hours, `${date}T17:00`, `${endDate}T06:00`));
+        if (!summary.best) {
+          setLine("Sky cover unavailable");
+          return;
+        }
+        setLine(`${skyCoverLabel(summary.cover)}, mean cloud ${Math.round(summary.meanCloud)}%`);
+      } catch {
+        if (!cancelled) setLine("Sky cover unavailable");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [latitude, longitude, timezone, date]);
+
+  const c = colors(theme);
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+      <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{line}</Text>
+      <Text style={{ color: c.faint, fontSize: 13 }}>·</Text>
+      <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>
+        {bortleLoading ? "Bortle…" : `Bortle ${bortle}`}
+      </Text>
+    </View>
+  );
 }

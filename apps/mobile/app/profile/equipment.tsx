@@ -211,19 +211,6 @@ export default function EquipmentScreen() {
           )}
         </Section>
 
-        <View style={[styles.card, { gap: 6 }]}>
-          <Text style={styles.label}>Tonight active gear</Text>
-          <Text style={styles.body}>{planner.telescope?.name ?? "No scope selected"}</Text>
-          <Text style={styles.muted}>{planner.camera?.name ?? "No camera selected"}</Text>
-          <Text style={styles.muted}>{reducerLabel(planner.reducer)}</Text>
-          <Text style={styles.muted}>
-            {planner.filterIds.length === 0
-              ? "No filter"
-              : planner.filterIds
-                  .map((id) => planner.filterList.find((item) => item.id === id)?.name ?? id)
-                  .join(", ")}
-          </Text>
-        </View>
         <View style={{ alignItems: "center" }}>
           <AdMobBannerSlot slotKey="equipment_footer_banner" />
         </View>

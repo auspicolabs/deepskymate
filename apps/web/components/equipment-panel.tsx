@@ -176,24 +176,6 @@ export function EquipmentPanel() {
         )}
       </EquipmentSection>
 
-      <div className="hub-card equipment-active is-active">
-        <p className="setting-prefix">Tonight active gear</p>
-        <strong>{planner.telescope?.name ?? "No scope selected"}</strong>
-        <p className="note" style={{ margin: 0 }}>
-          {planner.camera?.name ?? "No camera selected"}
-        </p>
-        <p className="note" style={{ margin: 0 }}>
-          {reducerLabel(planner.reducer)}
-        </p>
-        <p className="note" style={{ margin: 0 }}>
-          {planner.filterIds.length === 0
-            ? "No filter"
-            : planner.filterIds
-                .map((id) => planner.filterList.find((item) => item.id === id)?.name ?? id)
-                .join(", ")}
-        </p>
-      </div>
-
       {addMode ? <AddGearDialog mode={addMode} onClose={() => setAddMode(null)} /> : null}
     </div>
   );

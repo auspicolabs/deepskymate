@@ -73,8 +73,9 @@ function PrefSwitch({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ false: c.lineStrong, true: c.accent }}
-        thumbColor={c.bgRaised}
+        trackColor={{ false: c.bgSunken, true: c.accent }}
+        thumbColor={value ? "#f4f7fb" : "#d7dde8"}
+        ios_backgroundColor={c.bgSunken}
       />
     </View>
   );

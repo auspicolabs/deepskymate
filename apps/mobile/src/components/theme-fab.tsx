@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { usePlannerState } from "@/state/planner-context";
@@ -8,7 +9,11 @@ export function ThemeFab() {
   const planner = usePlannerState();
   const c = colors(planner.theme);
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const next: ThemeName = planner.theme === "dark" ? "night" : "dark";
+  // Sky tab hosts its own theme control in the map toolbar.
+  const onSky = pathname === "/sky" || pathname.endsWith("/sky");
+  if (onSky) return null;
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
@@ -32,7 +37,7 @@ export function ThemeFab() {
   );
 }
 
-function ThemeIcon({ color, night }: { color: string; night: boolean }) {
+export function ThemeIcon({ color, night }: { color: string; night: boolean }) {
   if (night) {
     return (
       <Svg width={18} height={18} viewBox="0 0 24 24">

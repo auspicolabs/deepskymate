@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { effectiveFocalLengthMm, shortPlaceName } from "@dss/core";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { addDaysIso, civilDate, effectiveFocalLengthMm, shortPlaceName } from "@dss/core";
 import { AltitudeChart } from "./altitude-chart";
 import { BortlePanel } from "./bortle-panel";
 import { DatePanel } from "./date-panel";
@@ -64,11 +64,11 @@ export function TonightPage() {
 
   return (
     <div className="tonight">
-      <section className="hero hero-with-settings">
-        <div className="hero-copy">
+      <section className={`hero hero-with-settings${open ? "" : " tonight-closed-bar"}`}>
+        <div className="hero-copy tonight-bar-left">
           <p className="hero-place">
             {planner.locationReady
-              ? `${shortPlaceName(planner.site.name)} · ${formatDayLong(planner.date)}`
+              ? shortPlaceName(planner.site.name)
               : planner.placeStatus === "detecting"
                 ? "Detecting location…"
                 : "Set location and date in settings"}
@@ -82,8 +82,18 @@ export function TonightPage() {
               <LookUpNote />
             </div>
           ) : null}
+          {!open && planner.locationReady ? (
+            <p className="tonight-gear-line" title="Active telescope, flattener, and camera">
+              <span>{scope}</span>
+              <span aria-hidden>·</span>
+              <span>{flattener}</span>
+              <span aria-hidden>·</span>
+              <span>{camera}</span>
+            </p>
+          ) : null}
+          {!open && planner.locationReady ? <TonightDateStrip /> : null}
         </div>
-        <div className="hero-toolbar">
+        <div className="hero-toolbar tonight-bar-right" aria-label="Target list tools">
           <div id="tonight-list-tools" className="tonight-list-tools" />
           <button
             type="button"
@@ -176,6 +186,76 @@ export function TonightPage() {
           />
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function TonightDateStrip() {
+  const planner = usePlannerState();
+  const today = civilDate(planner.site.timezone);
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const pickerId = useId();
+
+  return (
+    <div className="tonight-date-strip" role="group" aria-label="Night date">
+      <button
+        type="button"
+        className="day"
+        aria-label="Previous day"
+        onClick={() => planner.setDate(addDaysIso(planner.date, -1))}
+      >
+        ←
+      </button>
+      <label className="date-field date-field-inline tonight-date-field" htmlFor={pickerId}>
+        <span className="sr-only">Night of</span>
+        <span className="date-field-control">
+          <input
+            id={pickerId}
+            type="text"
+            readOnly
+            value={formatDay(planner.date)}
+            aria-label={`Night of ${formatDayLong(planner.date)}`}
+            onClick={() => {
+              const input = pickerRef.current;
+              if (!input) return;
+              if (typeof input.showPicker === "function") input.showPicker();
+              else input.click();
+            }}
+          />
+          <button
+            type="button"
+            className="date-picker-btn"
+            aria-label="Open calendar"
+            title="Open calendar"
+            onClick={() => {
+              const input = pickerRef.current;
+              if (!input) return;
+              if (typeof input.showPicker === "function") input.showPicker();
+              else input.click();
+            }}
+          >
+            <CalendarIcon />
+          </button>
+          <input
+            ref={pickerRef}
+            className="date-picker-native"
+            type="date"
+            value={planner.date}
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(event) => {
+              if (!event.target.value) return;
+              planner.setDate(event.target.value);
+            }}
+          />
+        </span>
+      </label>
+      <button type="button" className="day" aria-pressed={planner.date === today} onClick={() => planner.setDate(today)}>
+        Today
+      </button>
+      <button type="button" className="day" aria-label="Next day" onClick={() => planner.setDate(addDaysIso(planner.date, 1))}>
+        →
+      </button>
     </div>
   );
 }

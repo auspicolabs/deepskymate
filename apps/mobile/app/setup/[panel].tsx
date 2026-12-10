@@ -105,7 +105,7 @@ function DateSetup() {
   const [value, setValue] = useState(planner.date);
   return (
     <View style={{ padding: 16, gap: 12 }}>
-      <DateField theme={planner.theme} label="Night of (MM-DD-YYYY)" valueIso={value} onChangeIso={setValue} />
+      <DateField theme={planner.theme} label="Night of" valueIso={value} onChangeIso={setValue} />
       <PrimaryButton
         theme={planner.theme}
         title="Save date"

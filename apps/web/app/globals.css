@@ -629,6 +629,16 @@ details.drawer summary { cursor: pointer; color: var(--accent-text); min-height:
   align-items: center;
 }
 
+.day-row .day {
+  box-sizing: border-box;
+  min-width: 7.5rem;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  display: inline-grid;
+  place-items: center;
+}
+
 .date-nav-row {
   display: flex;
   flex-wrap: nowrap;
@@ -1213,6 +1223,21 @@ details.drawer summary { cursor: pointer; color: var(--accent-text); min-height:
   margin-bottom: 18px;
 }
 
+.tonight .hero-with-settings.tonight-closed-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px 18px;
+}
+
+.tonight .tonight-bar-left {
+  min-width: 0;
+}
+
+.tonight .tonight-bar-right {
+  justify-self: end;
+}
+
 .tonight .hero-toolbar {
   display: flex;
   align-items: center;
@@ -1225,15 +1250,29 @@ details.drawer summary { cursor: pointer; color: var(--accent-text); min-height:
   z-index: 6;
 }
 
+.tonight .tonight-closed-bar .hero-toolbar {
+  margin-top: 0;
+  flex-wrap: wrap;
+  max-width: min(100%, 420px);
+}
+
 .tonight .tonight-list-tools {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: visible;
 }
 
+.tonight .tonight-list-tools:empty {
+  display: none;
+}
+
 .tonight .tonight-list-tools .list-tools-compact {
   margin-bottom: 0;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
 }
 
 .tonight .tonight-list-tools .list-sort {
@@ -1266,6 +1305,56 @@ details.drawer summary { cursor: pointer; color: var(--accent-text); min-height:
 
 .tonight .hero-with-settings .sky-meta {
   margin-bottom: 0;
+}
+
+.tonight-gear-line {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.tonight-date-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.tonight-date-strip .tonight-date-field {
+  flex: 0 1 148px;
+  min-width: 124px;
+  margin: 0;
+}
+
+.tonight-date-strip .date-field-control {
+  width: 100%;
+}
+
+.tonight-date-strip .date-field-control > input[type="text"] {
+  font-size: 0.9rem;
+  padding-inline: 8px;
+}
+
+.tonight-date-strip .day {
+  box-sizing: border-box;
+  width: 4.75rem;
+  min-width: 4.75rem;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .tonight .settings-toggle {
@@ -3787,6 +3876,106 @@ html:not([data-theme="night"]) .hour.broken { color: var(--muted); }
   background: var(--bg-raised, var(--bg));
 }
 
+.billing-card.billing-card-wide {
+  width: min(720px, 100%);
+}
+
+.plan-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 720px) {
+  .plan-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.plan-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-raised, var(--bg));
+}
+
+.plan-card.is-pro,
+.plan-card.is-current {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plan-card-price {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.plan-feature-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.plan-card-badge {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--accent-text, var(--accent));
+}
+
+.plan-promo-field {
+  margin: 0;
+}
+
+a.upgrade-cta,
+button.upgrade-cta,
+.upgrade-cta {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 11px 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--accent-text);
+  color: var(--saffron-ink, #1a1208);
+  font: inherit;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.upgrade-cta:hover,
+button.upgrade-cta:hover:not(:disabled),
+.upgrade-cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+button.upgrade-cta:disabled,
+.upgrade-cta:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .billing-card h1 {
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
@@ -4739,35 +4928,173 @@ button.equipment-row-main:hover {
   gap: 10px;
 }
 
+.catalogue-prefs {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.catalogue-pref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.catalogue-pref-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.catalogue-pref-copy .note {
+  margin: 0;
+}
+
+.catalogue-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 80%, #000);
+  background: color-mix(in srgb, var(--bg-sunken) 88%, #000);
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.catalogue-switch.is-on {
+  background: color-mix(in srgb, var(--accent) 78%, #0a5566);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
+}
+
+.catalogue-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f4f7fb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+
+.catalogue-switch.is-on .catalogue-switch-thumb {
+  transform: translateX(20px);
+}
+
 .app-footer {
   margin-top: 40px;
-  padding: 20px 0 8px;
+  padding: 24px 0 12px;
   border-top: 1px solid var(--line);
   color: var(--faint);
   font-size: 0.82rem;
   letter-spacing: 0.01em;
   display: grid;
-  gap: 6px;
+  gap: 14px;
 }
 
 .app-footer p {
   margin: 0;
 }
 
+.app-footer-main {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.app-footer-brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.app-footer-brand img {
+  width: min(160px, 42vw);
+  height: auto;
+  display: block;
+}
+
+.app-footer-nav,
+.app-footer-social,
 .app-footer-links {
   display: flex;
-  gap: 8px;
+  gap: 8px 14px;
   flex-wrap: wrap;
   align-items: center;
 }
 
+.app-footer-nav {
+  justify-content: center;
+}
+
+.app-footer-social {
+  justify-content: flex-end;
+  justify-self: end;
+  gap: 6px;
+}
+
+.app-footer-nav a,
+.app-footer-social a,
 .app-footer-links a {
   color: var(--muted);
   text-decoration: none;
 }
 
+.app-footer-nav a:hover,
+.app-footer-social a:hover,
 .app-footer-links a:hover {
   color: var(--accent);
+}
+
+.app-footer-social-link {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.app-footer-social-link svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.app-footer-social-link:hover {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.app-footer-copy {
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .app-footer-main {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .app-footer-brand,
+  .app-footer-social {
+    justify-self: center;
+  }
+
+  .app-footer-nav,
+  .app-footer-social {
+    justify-content: center;
+  }
 }
 
 .legal-shell {
@@ -4946,18 +5273,27 @@ button.equipment-row-main:hover {
     flex-wrap: wrap;
   }
 
+  .tonight .hero-with-settings.tonight-closed-bar {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+
+  .tonight .tonight-bar-right {
+    justify-self: stretch;
+  }
+
   .tonight .hero-toolbar {
     width: 100%;
     justify-content: flex-start;
     flex-wrap: wrap;
   }
 
-  .tonight .tonight-list-tools {
-    flex: 1 1 auto;
-    min-width: 0;
+  .tonight .tonight-closed-bar .hero-toolbar {
+    max-width: none;
   }
 
+  .tonight .tonight-list-tools,
   .tonight .tonight-list-tools .list-tools-compact {
-    flex-wrap: wrap;
+    justify-content: flex-start;
   }
 }

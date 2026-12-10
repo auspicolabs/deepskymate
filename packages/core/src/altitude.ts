@@ -75,6 +75,31 @@ export function horizontalCoords(
   const observer = observerFor(site);
   const astroTime = Astronomy.MakeTime(time);
   const rotation = Astronomy.Rotation_EQJ_HOR(astroTime, observer);
+  return horizontalFromRotation(raDeg, decDeg, astroTime, rotation);
+}
+
+/** One EQJ→HOR rotation for many targets (sky map). */
+export function horizontalCoordsMany(
+  objects: ReadonlyArray<{ id: string; raDeg: number; decDeg: number }>,
+  time: Date,
+  site: Site,
+): Map<string, HorizontalCoords> {
+  const observer = observerFor(site);
+  const astroTime = Astronomy.MakeTime(time);
+  const rotation = Astronomy.Rotation_EQJ_HOR(astroTime, observer);
+  const map = new Map<string, HorizontalCoords>();
+  for (const object of objects) {
+    map.set(object.id, horizontalFromRotation(object.raDeg, object.decDeg, astroTime, rotation));
+  }
+  return map;
+}
+
+function horizontalFromRotation(
+  raDeg: number,
+  decDeg: number,
+  astroTime: Astronomy.AstroTime,
+  rotation: Astronomy.RotationMatrix,
+): HorizontalCoords {
   const horizontal = Astronomy.RotateVector(rotation, unitVector(raDeg, decDeg, astroTime));
   const horizon = Astronomy.HorizonFromVector(horizontal, "normal");
   return {

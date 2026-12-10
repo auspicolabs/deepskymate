@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { usePathname } from "expo-router";
 import { SkyExplorer } from "@/components/sky/sky-explorer";
 import { OfflineBanner, useThemeStyles } from "@/components/ui";
 import { useNetworkOnline } from "@/hooks/use-network";
@@ -10,6 +11,8 @@ export default function SkyScreen() {
   const planner = usePlannerState();
   const online = useNetworkOnline();
   const styles = useThemeStyles(planner.theme);
+  const pathname = usePathname();
+  const skyActive = pathname === "/sky" || pathname.endsWith("/sky");
 
   const popularDsos = useMemo(() => {
     const catalogue = planner.catalogue ?? [];
@@ -32,6 +35,7 @@ export default function SkyScreen() {
         locationReady={planner.locationReady}
         target={planner.selected}
         popularDsos={popularDsos}
+        active={skyActive}
       />
     </SafeAreaView>
   );

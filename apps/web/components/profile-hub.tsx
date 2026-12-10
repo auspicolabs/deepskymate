@@ -17,7 +17,7 @@ import {
 } from "@/lib/app-meta";
 import { pullProfileFromCloud, pushProfileToCloud, syncAccountCloud } from "@/lib/cloud-sync";
 import { EMPTY_PROFILE, loadProfile, saveProfile, type LocalProfile } from "@/lib/storage";
-import { formatPlanPrice } from "@dss/core";
+import { detectBillingRegion, formatPlanPrice, planFeatureLines } from "@dss/core";
 import { useEntitlement } from "@/lib/use-entitlement";
 import { AdSlot } from "./ad-slot";
 import { UpgradeGate } from "./upgrade-gate";
@@ -48,6 +48,7 @@ export function ProfileHubPage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [phoneDraft, setPhoneDraft] = useState("");
   const [phoneBusy, setPhoneBusy] = useState(false);
+  const [promoDraft, setPromoDraft] = useState("");
 
   useEffect(() => {
     const next = loadProfile();
@@ -258,16 +259,45 @@ export function ProfileHubPage() {
         </button>
         <header className="hub-intro">
           <h1>Catalogue</h1>
-          <p>Extended catalogue and component objects are toggled in Tonight setup.</p>
+          <p>
+            By default Tonight uses the popular core list (Messier, NGC, IC, Sharpless, …) and hides tiny components of
+            larger objects.
+          </p>
         </header>
+        <div className="hub-card catalogue-prefs">
+          <CataloguePref
+            label="Include extended catalogue"
+            detail="Adds ~19k fainter objects. Slower to score."
+            value={planner.includeExtendedCatalogue}
+            onChange={planner.setIncludeExtendedCatalogue}
+          />
+          <CataloguePref
+            label="Include component objects"
+            detail="Shows letter-suffix pieces such as NGC4676A."
+            value={planner.includeComponentObjects}
+            onChange={planner.setIncludeComponentObjects}
+          />
+        </div>
+        <p className="note">
+          Ranking prefers Messier, then NGC, IC, Sharpless when nights are otherwise similar. Catalogue size:{" "}
+          {planner.catalogue ? planner.catalogue.length : "…"}
+          {planner.includeExtendedCatalogue
+            ? planner.extendedReady
+              ? " including extended."
+              : " (extended still loading)."
+            : " · core only."}
+        </p>
         <AdSlot slotKey="catalogue_footer_banner" />
       </div>
     );
   }
 
   if (section === "subscription") {
-    const proPrice = formatPlanPrice(catalog.pro, "IN");
-    const proPriceUsd = formatPlanPrice(catalog.pro, "ROW");
+    const region = detectBillingRegion(planner.site.timezone);
+    const proPrice = formatPlanPrice(catalog.pro, region);
+    const freeLines = planFeatureLines("free", catalog.free.features);
+    const proLines = planFeatureLines("pro", catalog.pro.features);
+    const billingHref = promoDraft.trim() ? `/billing?promo=${encodeURIComponent(promoDraft.trim())}` : "/billing";
     return (
       <div className="hub-page">
         <button type="button" className="ghost hub-back" onClick={() => setSection("home")}>
@@ -275,27 +305,61 @@ export function ProfileHubPage() {
         </button>
         <header className="hub-intro">
           <h1>Subscription</h1>
-          <p>Plan and billing.</p>
+          <p>
+            {entitlement.isPro
+              ? "Lifetime Pro unlock is active."
+              : entitlement.signedIn
+                ? "You are on Free. Compare plans below."
+                : "Guest tonight access until you sign in. Compare Free and Pro below."}
+          </p>
         </header>
-        <div className="hub-card" style={{ display: "grid", gap: 12 }}>
-          <div>
-            <strong>{entitlement.isPro ? "Pro" : entitlement.signedIn ? "Free" : "Guest"}</strong>
-            <p className="note" style={{ margin: "6px 0 0" }}>
-              {entitlement.isPro
-                ? "Lifetime unlock active. Advanced planners and imaging plans are available."
-                : entitlement.signedIn
-                  ? "Tonight plus lists, equipment, and locations. Upgrade for all planner modules."
-                  : "Tonight only until you sign in. Sign in for Free features, or unlock Pro."}
-            </p>
-          </div>
-          {!entitlement.isPro ? (
-            <p className="note" style={{ margin: 0 }}>
-              Pro is a one-time purchase ({proPrice} India / {proPriceUsd} elsewhere).
-            </p>
-          ) : null}
-          <a className="primary" href="/billing">
-            {entitlement.isPro ? "Manage billing" : "Upgrade to Pro"}
-          </a>
+        <div className="plan-cards">
+          <article className={`plan-card${entitlement.tier === "free" || entitlement.tier === "guest" ? " is-current" : ""}`}>
+            <header className="plan-card-head">
+              <strong>{catalog.free.title}</strong>
+              <span className="plan-card-price">Free</span>
+            </header>
+            <p className="note">{catalog.free.description}</p>
+            <ul className="plan-feature-list">
+              {freeLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            {entitlement.tier === "free" ? <p className="plan-card-badge">Current plan</p> : null}
+            {entitlement.tier === "guest" ? <p className="plan-card-badge">Sign in to unlock Free</p> : null}
+          </article>
+          <article className={`plan-card is-pro${entitlement.isPro ? " is-current" : ""}`}>
+            <header className="plan-card-head">
+              <strong>{catalog.pro.title}</strong>
+              <span className="plan-card-price">
+                {proPrice} <span className="note">one-time</span>
+              </span>
+            </header>
+            <p className="note">{catalog.pro.description}</p>
+            <ul className="plan-feature-list">
+              {proLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            {entitlement.isPro ? (
+              <p className="plan-card-badge">Current plan</p>
+            ) : (
+              <label className="field plan-promo-field">
+                Discount / promo code
+                <div className="billing-promo-row">
+                  <input
+                    value={promoDraft}
+                    autoCapitalize="characters"
+                    placeholder="FESTIVE20"
+                    onChange={(event) => setPromoDraft(event.target.value.toUpperCase())}
+                  />
+                </div>
+              </label>
+            )}
+            <a className="upgrade-cta" href={billingHref}>
+              {entitlement.isPro ? "Manage billing" : "Upgrade to Pro"}
+            </a>
+          </article>
         </div>
         <AdSlot slotKey="subscription_footer_banner" />
       </div>
@@ -549,20 +613,50 @@ export function ProfileHubPage() {
 
       <ul className="hub-list">
         <HubNav title="Target Lists" detail="Favorites and named target lists" onSelect={() => setSection("lists")} />
+        <HubNav title="Equipment" detail="Scopes, cameras, filters" onSelect={() => setSection("equipment")} />
+        <HubNav title="Locations" detail="Observing sites" onSelect={() => setSection("locations")} />
+        <HubNav title="Catalogue" detail="Extended catalogue and components" onSelect={() => setSection("catalogue")} />
         <HubNav
           title="Imaging plans"
           detail="Saved Multi-target, Single-target, Mosaic, Multi-rigs, and Collage sessions"
           onSelect={() => setSection("imaging-plans")}
         />
-        <HubNav title="Equipment" detail="Scopes, cameras, filters" onSelect={() => setSection("equipment")} />
-        <HubNav title="Locations" detail="Observing sites" onSelect={() => setSection("locations")} />
-        <HubNav title="Catalogue" detail="Extended catalogue and components" onSelect={() => setSection("catalogue")} />
         <HubNav title="Subscription" detail="Plan and billing" onSelect={() => setSection("subscription")} />
       </ul>
 
       <AdSlot slotKey="profile_footer_banner" />
       {aboutBlock}
     </div>
+  );
+}
+
+function CataloguePref({
+  label,
+  detail,
+  value,
+  onChange,
+}: {
+  label: string;
+  detail: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <label className="catalogue-pref">
+      <span className="catalogue-pref-copy">
+        <strong>{label}</strong>
+        <span className="note">{detail}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        className={`catalogue-switch${value ? " is-on" : ""}`}
+        aria-checked={value}
+        onClick={() => onChange(!value)}
+      >
+        <span className="catalogue-switch-thumb" aria-hidden />
+      </button>
+    </label>
   );
 }
 

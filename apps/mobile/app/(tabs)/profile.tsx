@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -114,11 +114,8 @@ export default function ProfileScreen() {
   const accountEmail = auth.user?.email ?? "";
   const accountUsername =
     profile.username.trim() || accountEmail.trim().split("@")[0] || "Account";
-  const accountSummary = useMemo(() => {
-    const mail = accountEmail.trim() || "No email";
-    const phone = profile.phone.trim() || "No phone";
-    return `${accountUsername} · ${mail} · ${phone}`;
-  }, [accountUsername, profile.phone, accountEmail]);
+  const accountEmailLine = accountEmail.trim() || "No email";
+  const accountPhoneLine = profile.phone.trim() || "No phone";
   const phoneDirty = phoneDraft.trim() !== profile.phone.trim();
 
   function persistUsername(username: string) {
@@ -455,8 +452,14 @@ export default function ProfileScreen() {
                   style={{ flex: 1, gap: 2 }}
                 >
                   <Text style={styles.label}>Account</Text>
-                  <Text style={[styles.body, { fontWeight: "600" }]} numberOfLines={2}>
-                    {accountSummary}
+                  <Text style={[styles.body, { fontWeight: "600" }]} numberOfLines={1}>
+                    {accountUsername}
+                  </Text>
+                  <Text style={styles.muted} numberOfLines={1}>
+                    {accountEmailLine}
+                  </Text>
+                  <Text style={styles.muted} numberOfLines={1}>
+                    {accountPhoneLine}
                   </Text>
                 </Pressable>
                 <GhostButton theme={planner.theme} title="Sign out" onPress={() => void auth.signOut()} />
@@ -557,15 +560,6 @@ export default function ProfileScreen() {
               />
               <HubRow
                 theme={planner.theme}
-                title="Imaging plans"
-                detail="Saved Multi-target, Single-target, Mosaic, Multi-rigs, and Collage sessions"
-                onPress={() => {
-                  if (!entitlement.features.imagingPlans) return requirePro("Imaging plans");
-                  router.push("/profile/imaging-plans");
-                }}
-              />
-              <HubRow
-                theme={planner.theme}
                 title="Equipment"
                 detail="Scopes, cameras, filters"
                 onPress={() => {
@@ -589,6 +583,15 @@ export default function ProfileScreen() {
                 onPress={() => {
                   if (!entitlement.signedIn) return requireSignIn("Catalogue");
                   router.push("/profile/catalogue");
+                }}
+              />
+              <HubRow
+                theme={planner.theme}
+                title="Imaging plans"
+                detail="Saved Multi-target, Single-target, Mosaic, Multi-rigs, and Collage sessions"
+                onPress={() => {
+                  if (!entitlement.features.imagingPlans) return requirePro("Imaging plans");
+                  router.push("/profile/imaging-plans");
                 }}
               />
               <HubRow theme={planner.theme} title="Subscription" detail="Plan and billing" onPress={() => router.push("/profile/subscription")} />

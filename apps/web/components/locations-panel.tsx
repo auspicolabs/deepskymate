@@ -56,14 +56,6 @@ export function LocationsPanel() {
         )}
       </div>
 
-      <div className={`hub-card equipment-active${planner.locationReady ? " is-active" : ""}`}>
-        <p className="setting-prefix">Tonight active location</p>
-        <strong>{planner.site.name}</strong>
-        <p className="note" style={{ margin: 0 }}>
-          {planner.site.latitude.toFixed(3)}°, {planner.site.longitude.toFixed(3)}° · {planner.site.timezone}
-        </p>
-      </div>
-
       {addOpen ? <AddLocationDialog onClose={() => setAddOpen(false)} /> : null}
     </div>
   );

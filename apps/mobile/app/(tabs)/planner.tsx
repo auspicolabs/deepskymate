@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
@@ -8,7 +8,6 @@ import { AdMobBannerSlot } from "@/components/ads/admob-banner-slot";
 import { HubRow } from "@/components/hub-row";
 import { PlannerModuleIcon, type PlannerModuleIconId } from "@/components/planner-module-icons";
 import { useThemeStyles } from "@/components/ui";
-import { getApiBase } from "@/lib/api";
 import { useEntitlement } from "@/state/entitlement-context";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
@@ -74,15 +73,11 @@ export default function PlannerHubScreen() {
   const styles = useThemeStyles(planner.theme);
   const c = colors(planner.theme);
   const [view, setView] = useState<HubView>("list");
-  const billingUrl = `${getApiBase().replace(/\/$/, "")}/billing`;
 
   function openModule(href: string, ready: boolean) {
     if (!ready) return;
     if (!entitlement.features.advancedPlanners) {
-      Alert.alert("Pro feature", "Advanced planners unlock with a one-time Pro purchase on the web.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Upgrade", onPress: () => void Linking.openURL(billingUrl) },
-      ]);
+      router.push("/profile/subscription");
       return;
     }
     router.push(href as any);

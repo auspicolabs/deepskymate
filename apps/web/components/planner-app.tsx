@@ -6,7 +6,7 @@ import { ThemeToggle, TonightPage } from "./minimal-layouts";
 import { PlannerHubPage } from "./planner-hub";
 import { ProfileHubPage } from "./profile-hub";
 import { PlannerProvider } from "./planner-context";
-import { COPYRIGHT_LINE } from "@/lib/app-meta";
+import { COPYRIGHT_LINE, FOOTER_NAV_LINKS, FOOTER_SOCIAL_LINKS } from "@/lib/app-meta";
 import { initWebSentry } from "@/lib/sentry";
 import { usePlanner } from "@/lib/use-planner";
 
@@ -70,17 +70,75 @@ export function PlannerApp() {
               {tab === "profile" ? <ProfileHubPage /> : null}
             </main>
             <footer className="app-footer">
-              <p className="app-footer-links">
-                <a href="/privacy">Privacy</a>
-                <span aria-hidden>·</span>
-                <a href="/terms">Terms</a>
-              </p>
-              <p>{COPYRIGHT_LINE}</p>
+              <div className="app-footer-main">
+                <a className="app-footer-brand" href="/" aria-label="DeepSkyMate home">
+                  <img
+                    className="brand-lockup brand-lockup-dark"
+                    src="/deepskymate-logo-dark.svg"
+                    alt=""
+                    width={180}
+                    height={43}
+                  />
+                </a>
+                <nav className="app-footer-nav" aria-label="Footer">
+                  {FOOTER_NAV_LINKS.map((link) => (
+                    <a key={link.href} href={link.href}>
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
+                <nav className="app-footer-social" aria-label="Social">
+                  {FOOTER_SOCIAL_LINKS.map((link) => (
+                    <a
+                      key={link.id}
+                      className="app-footer-social-link"
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={link.label}
+                      title={link.label}
+                    >
+                      <SocialIcon id={link.id} />
+                    </a>
+                  ))}
+                </nav>
+              </div>
+              <p className="app-footer-copy">{COPYRIGHT_LINE}</p>
             </footer>
           </div>
         </div>
       </PlannerProvider>
     </AuthProvider>
+  );
+}
+
+function SocialIcon({ id }: { id: (typeof FOOTER_SOCIAL_LINKS)[number]["id"] }) {
+  if (id === "instagram") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (id === "facebook") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M14.5 8.5V6.8c0-.7.5-1.1 1.2-1.1H17V3h-2.4C11.9 3 10.5 4.6 10.5 7.1v1.4H8.5V11h2v10h3.5V11h2.4l.5-2.5h-2.9z"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M17.7 3H20.5l-6.3 7.2L21.5 21h-5.6l-4.4-5.7L6.3 21H3.5l6.8-7.7L2.7 3h5.7l4 5.2L17.7 3zm-1 16.2h1.6L7.5 4.7H5.8l10.9 14.5z"
+      />
+    </svg>
   );
 }
 
