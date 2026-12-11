@@ -28,7 +28,7 @@ todos:
     status: completed
   - id: merge-main
     content: After green pnpm check + feature smoke, merge audit branch into main and push
-    status: in_progress
+    status: completed
 isProject: false
 ---
 
