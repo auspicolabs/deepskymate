@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  FRAMING_ZOOM_STEP,
   asterismFitLabel,
   asterismPlateFovDeg,
   asterismStarsToCollageTargets,
+  clampFramingZoom,
   planAsterismFrame,
   type AsterismFitKind,
 } from "@dss/core";
@@ -25,6 +27,7 @@ export function AsterismsPanel() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>(ASTERISMS[0]?.id ?? "");
   const [paddingPercent, setPaddingPercent] = useState(12);
+  const [framingZoom, setFramingZoom] = useState(1);
   const [showNames, setShowNames] = useState(true);
   const framingRef = useRef<HTMLDivElement>(null);
   const [listPaneHeight, setListPaneHeight] = useState<number | null>(null);
@@ -157,6 +160,7 @@ export function AsterismsPanel() {
                 showNames={showNames}
                 edges={selected.edges}
                 plateFovDeg={asterismPlateFovDeg(frame)}
+                zoom={framingZoom}
               />
               <div className="collage-framing-toolbar">
                 <div className="collage-controls collage-padding-row">
@@ -178,6 +182,31 @@ export function AsterismsPanel() {
                       onClick={() => setPaddingPercent((value) => Math.min(40, value + 5))}
                     >
                       +
+                    </button>
+                  </div>
+                </div>
+                <div className="collage-controls collage-padding-row">
+                  <strong>Zoom</strong>
+                  <div className="multi-target-budget-controls" style={{ justifyContent: "flex-start", gap: 10 }}>
+                    <button
+                      type="button"
+                      className="ghost"
+                      aria-label="Zoom out"
+                      onClick={() => setFramingZoom((value) => clampFramingZoom(value - FRAMING_ZOOM_STEP))}
+                    >
+                      −
+                    </button>
+                    <span>{Math.round(clampFramingZoom(framingZoom) * 100)}%</span>
+                    <button
+                      type="button"
+                      className="ghost"
+                      aria-label="Zoom in"
+                      onClick={() => setFramingZoom((value) => clampFramingZoom(value + FRAMING_ZOOM_STEP))}
+                    >
+                      +
+                    </button>
+                    <button type="button" className="ghost" aria-label="Reset zoom" onClick={() => setFramingZoom(1)}>
+                      Fit
                     </button>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 import { angularSeparationDeg, equatorialUnit } from "./altitude";
+import { SKY_PLATE_FOV_MAX_DEG } from "./framing-view";
 import { offsetToEquatorial, type MosaicRaDec } from "./mosaic";
 import type { FieldOfView } from "./optics";
 import {
@@ -97,7 +98,7 @@ export function collagePlateFovDeg(
   // Tight / near-full frames need more breathing room in the preview.
   const margin = fill >= 0.92 ? 1.95 : fill >= 0.78 ? 1.78 : 1.55;
   const diag = Math.hypot(boxW, boxH);
-  return Math.min(20, Math.max(0.2, Math.max(span * margin, diag * 1.22)));
+  return Math.min(SKY_PLATE_FOV_MAX_DEG, Math.max(0.2, Math.max(span * margin, diag * 1.22)));
 }
 
 /**

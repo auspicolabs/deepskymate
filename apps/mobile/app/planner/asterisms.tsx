@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  FRAMING_ZOOM_STEP,
   asterismFitLabel,
   asterismPlateFovDeg,
   asterismStarsToCollageTargets,
+  clampFramingZoom,
   planAsterismFrame,
   type AsterismFitKind,
 } from "@dss/core";
@@ -30,6 +32,7 @@ export default function AsterismsPlannerScreen() {
   const [listOpen, setListOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string>(ASTERISMS[0]?.id ?? "");
   const [paddingPercent, setPaddingPercent] = useState(12);
+  const [framingZoom, setFramingZoom] = useState(1);
   const [showNames, setShowNames] = useState(true);
 
   useEffect(() => {
@@ -151,6 +154,7 @@ export default function AsterismsPlannerScreen() {
               showNames={showNames}
               edges={selected.edges}
               plateFovDeg={asterismPlateFovDeg(frame)}
+              zoom={framingZoom}
             />
             <ScrollView
               horizontal
@@ -173,6 +177,31 @@ export default function AsterismsPlannerScreen() {
                   style={[styles.chip, { minWidth: 36, alignItems: "center" }]}
                 >
                   <Text style={styles.chipText}>+</Text>
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <Text style={[styles.body, { fontWeight: "600" }]}>Zoom</Text>
+                <Pressable
+                  onPress={() => setFramingZoom((value) => clampFramingZoom(value - FRAMING_ZOOM_STEP))}
+                  accessibilityLabel="Zoom out"
+                  style={[styles.chip, { minWidth: 36, alignItems: "center" }]}
+                >
+                  <Text style={styles.chipText}>−</Text>
+                </Pressable>
+                <Text style={styles.body}>{Math.round(clampFramingZoom(framingZoom) * 100)}%</Text>
+                <Pressable
+                  onPress={() => setFramingZoom((value) => clampFramingZoom(value + FRAMING_ZOOM_STEP))}
+                  accessibilityLabel="Zoom in"
+                  style={[styles.chip, { minWidth: 36, alignItems: "center" }]}
+                >
+                  <Text style={styles.chipText}>+</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setFramingZoom(1)}
+                  accessibilityLabel="Reset zoom"
+                  style={[styles.chip, { minWidth: 48, alignItems: "center" }]}
+                >
+                  <Text style={styles.chipText}>Fit</Text>
                 </Pressable>
               </View>
               <Pressable

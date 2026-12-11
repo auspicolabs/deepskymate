@@ -37,7 +37,7 @@ export function MultiTargetPickerThumb({
     setUri(null);
     const fov =
       fovDegProp != null && Number.isFinite(fovDegProp)
-        ? Math.min(20, Math.max(0.05, fovDegProp))
+        ? Math.min(120, Math.max(0.05, fovDegProp))
         : Math.min(6, Math.max(0.12, ((majorArcmin ?? 15) / 60) * 1.8));
     void fetchSkyPlate({ ra: raDeg, dec: decDeg, fov, size: 96 })
       .then((plate) => {

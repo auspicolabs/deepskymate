@@ -5,6 +5,8 @@ import {
   TARGET_LIST_FILTERS,
   addDaysIso,
   civilDate,
+  FRAMING_ZOOM_STEP,
+  clampFramingZoom,
   customListRangesActive,
   filterCatalogueIgnoringDate,
   formatDeclination,
@@ -72,6 +74,7 @@ export function CollagePanel() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [listsOpen, setListsOpen] = useState(false);
   const [paddingPercent, setPaddingPercent] = useState(10);
+  const [framingZoom, setFramingZoom] = useState(1);
   const [showTargetNames, setShowTargetNames] = useState(true);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [pendingIds, setPendingIds] = useState<string[] | null>(null);
@@ -511,6 +514,8 @@ export function CollagePanel() {
               <FramingToolbar
                 paddingPercent={paddingPercent}
                 setPaddingPercent={setPaddingPercent}
+                framingZoom={framingZoom}
+                setFramingZoom={setFramingZoom}
                 showTargetNames={showTargetNames}
                 setShowTargetNames={setShowTargetNames}
               />
@@ -568,10 +573,13 @@ export function CollagePanel() {
                     objectsById={catalogueById}
                     colors={colorById}
                     showNames={showTargetNames}
+                    zoom={framingZoom}
                   />
                   <FramingToolbar
                     paddingPercent={paddingPercent}
                     setPaddingPercent={setPaddingPercent}
+                    framingZoom={framingZoom}
+                    setFramingZoom={setFramingZoom}
                     showTargetNames={showTargetNames}
                     setShowTargetNames={setShowTargetNames}
                   />
@@ -616,11 +624,15 @@ export function CollagePanel() {
 function FramingToolbar({
   paddingPercent,
   setPaddingPercent,
+  framingZoom,
+  setFramingZoom,
   showTargetNames,
   setShowTargetNames,
 }: {
   paddingPercent: number;
   setPaddingPercent: (value: number | ((prev: number) => number)) => void;
+  framingZoom: number;
+  setFramingZoom: (value: number | ((prev: number) => number)) => void;
   showTargetNames: boolean;
   setShowTargetNames: (value: boolean | ((prev: boolean) => boolean)) => void;
 }) {
@@ -645,6 +657,31 @@ function FramingToolbar({
             onClick={() => setPaddingPercent((value) => Math.min(40, value + 5))}
           >
             +
+          </button>
+        </div>
+      </div>
+      <div className="collage-controls collage-padding-row">
+        <strong>Zoom</strong>
+        <div className="multi-target-budget-controls" style={{ justifyContent: "flex-start", gap: 10 }}>
+          <button
+            type="button"
+            className="ghost"
+            aria-label="Zoom out"
+            onClick={() => setFramingZoom((value) => clampFramingZoom(value - FRAMING_ZOOM_STEP))}
+          >
+            −
+          </button>
+          <span>{Math.round(clampFramingZoom(framingZoom) * 100)}%</span>
+          <button
+            type="button"
+            className="ghost"
+            aria-label="Zoom in"
+            onClick={() => setFramingZoom((value) => clampFramingZoom(value + FRAMING_ZOOM_STEP))}
+          >
+            +
+          </button>
+          <button type="button" className="ghost" aria-label="Reset zoom" onClick={() => setFramingZoom(1)}>
+            Fit
           </button>
         </div>
       </div>

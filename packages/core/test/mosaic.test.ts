@@ -130,8 +130,9 @@ describe("planMosaic", () => {
     expect(plan.panels[0]!.polygon).toHaveLength(4);
     expect(plan.outerPolygon).toHaveLength(4);
     expect(mosaicPlateFovDeg(plan)).toBeGreaterThan(plan.mosaicWidthDeg);
-    expect(mosaicPlateFovDeg(plan, 2)).toBeCloseTo(mosaicPlateFovDeg(plan, 1) / 2, 6);
-    expect(mosaicPlateFovDeg(plan, 0.5)).toBeCloseTo(Math.min(20, mosaicPlateFovDeg(plan, 1) / 0.5), 6);
+    // Zoom-in keeps the fit plate (UI scales); zoom-out widens the fetched plate.
+    expect(mosaicPlateFovDeg(plan, 2)).toBeCloseTo(mosaicPlateFovDeg(plan, 1), 6);
+    expect(mosaicPlateFovDeg(plan, 0.5)).toBeCloseTo(Math.min(120, mosaicPlateFovDeg(plan, 1) / 0.5), 6);
     for (const corner of plan.panels[0]!.polygon) {
       expect(corner.raDeg).toBeGreaterThanOrEqual(0);
       expect(corner.raDeg).toBeLessThan(360);

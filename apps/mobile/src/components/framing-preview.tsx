@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
-import { centerAfterSensorDrag, equatorialToPixel } from "@dss/core";
+import {
+  FRAMING_ZOOM_STEP,
+  centerAfterSensorDrag,
+  clampFramingZoom,
+  equatorialToPixel,
+  framingPlateFovDeg,
+  framingViewScale,
+} from "@dss/core";
 import { fetchSkyPlate } from "@/lib/api";
 import { usePlannerState } from "@/state/planner-context";
 import { colors } from "@/theme/tokens";
@@ -18,18 +25,35 @@ export function FramingPreview() {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
   const pointingRef = useRef(pointing);
   pointingRef.current = pointing;
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+
+  const fieldKey = optics
+    ? `${optics.field.widthDeg.toFixed(4)}x${optics.field.heightDeg.toFixed(4)}`
+    : null;
+
+  useEffect(() => {
+    setZoom(1);
+  }, [fieldKey]);
+
+  const zoomFactor = clampFramingZoom(zoom);
+  const plateFov = optics
+    ? framingPlateFovDeg(optics.field.widthDeg, optics.field.heightDeg, Math.min(1, zoomFactor))
+    : null;
+  const viewScale = framingViewScale(zoomFactor);
 
   const requestKey = useMemo(() => {
-    if (!pointing || !optics) return null;
+    if (!pointing || plateFov == null) return null;
     return {
       ra: pointing.raDeg,
       dec: pointing.decDeg,
-      fov: optics.imageFovDeg,
+      fov: plateFov,
       size: PLATE,
     };
-  }, [pointing, optics]);
+  }, [pointing, plateFov]);
 
   useEffect(() => {
     if (!requestKey) return;
@@ -79,23 +103,23 @@ export function FramingPreview() {
     });
   }, [setPointing]);
 
-  if (!selected || !pointing || !optics) {
+  if (!selected || !pointing || !optics || plateFov == null) {
     return <Text style={styles.muted}>Choose a target and a rig to preview the frame.</Text>;
   }
 
   const virtual = {
     raDeg: pointing.raDeg,
     decDeg: pointing.decDeg,
-    fovDeg: optics.imageFovDeg,
+    fovDeg: plateFov,
     widthPx: 1000,
     heightPx: 1000,
   };
   const objectPoint = equatorialToPixel(virtual, selected.raDeg, selected.decDeg);
-  const major = selected.majorArcmin == null ? 0 : ((selected.majorArcmin / 60) / optics.imageFovDeg) * STAGE;
+  const major = selected.majorArcmin == null ? 0 : ((selected.majorArcmin / 60) / plateFov) * STAGE;
   const minor =
-    selected.minorArcmin == null ? major : ((selected.minorArcmin / 60) / optics.imageFovDeg) * STAGE;
-  const width = (optics.field.widthDeg / optics.imageFovDeg) * STAGE;
-  const height = (optics.field.heightDeg / optics.imageFovDeg) * STAGE;
+    selected.minorArcmin == null ? major : ((selected.minorArcmin / 60) / plateFov) * STAGE;
+  const width = (optics.field.widthDeg / plateFov) * STAGE;
+  const height = (optics.field.heightDeg / plateFov) * STAGE;
 
   const pan = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -104,17 +128,18 @@ export function FramingPreview() {
     },
     onPanResponderRelease: (_event, gesture) => {
       const current = pointingRef.current;
-      if (!current || !optics) return;
+      if (!current || plateFov == null) return;
+      const scale = Math.max(0.01, framingViewScale(zoomRef.current));
       const next = centerAfterSensorDrag(
         {
           raDeg: current.raDeg,
           decDeg: current.decDeg,
-          fovDeg: optics.imageFovDeg,
+          fovDeg: plateFov,
           widthPx: STAGE,
           heightPx: STAGE,
         },
-        gesture.dx,
-        gesture.dy,
+        gesture.dx / scale,
+        gesture.dy / scale,
       );
       setPointing({
         ...current,
@@ -138,73 +163,94 @@ export function FramingPreview() {
   return (
     <View style={{ gap: 10 }}>
       <View style={[frameStyles.stage, { backgroundColor: c.bgSunken, borderColor: c.line }]}>
-        {uri && !failed ? <Image source={{ uri }} style={frameStyles.plate} /> : null}
-        {loading ? <ActivityIndicator color={c.accent} style={StyleSheet.absoluteFill} /> : null}
-        {major > 0 ? (
+        <View style={[frameStyles.zoomLayer, { transform: [{ scale: viewScale }] }]}>
+          {uri && !failed ? <Image source={{ uri }} style={frameStyles.plate} /> : null}
+          {loading ? <ActivityIndicator color={c.accent} style={StyleSheet.absoluteFill} /> : null}
+          {major > 0 ? (
+            <View
+              pointerEvents="none"
+              style={[
+                frameStyles.ellipse,
+                {
+                  borderColor: c.accent,
+                  width: Math.max(8, minor),
+                  height: Math.max(8, major),
+                  left: (objectPoint.x / 1000) * STAGE - Math.max(8, minor) / 2,
+                  top: (objectPoint.y / 1000) * STAGE - Math.max(8, major) / 2,
+                },
+              ]}
+            />
+          ) : null}
           <View
-            pointerEvents="none"
+            {...pan.panHandlers}
             style={[
-              frameStyles.ellipse,
+              frameStyles.sensor,
               {
+                width,
+                height,
+                left: STAGE / 2 - width / 2 + offset.x / viewScale,
+                top: STAGE / 2 - height / 2 + offset.y / viewScale,
                 borderColor: c.accent,
-                width: Math.max(8, minor),
-                height: Math.max(8, major),
-                left: (objectPoint.x / 1000) * STAGE - Math.max(8, minor) / 2,
-                top: (objectPoint.y / 1000) * STAGE - Math.max(8, major) / 2,
+                transform: [{ rotate: `${pointing.rotationDeg}deg` }],
               },
             ]}
-          />
-        ) : null}
-        <View
-          {...pan.panHandlers}
-          style={[
-            frameStyles.sensor,
-            {
-              width,
-              height,
-              left: STAGE / 2 - width / 2 + offset.x,
-              top: STAGE / 2 - height / 2 + offset.y,
-              borderColor: c.accent,
-              transform: [{ rotate: `${pointing.rotationDeg}deg` }],
-            },
-          ]}
-        >
-          <View
-            {...rotateHandle.panHandlers}
-            hitSlop={12}
-            style={[
-              frameStyles.handle,
-              {
-                backgroundColor: c.accent,
-                borderColor: c.bgRaised,
-                left: width / 2 - 9,
-                top: -10,
-              },
-            ]}
-          />
-        </View>
-        <Text style={[frameStyles.compass, { color: c.accent, top: 6, left: STAGE / 2 - 6 }]}>N</Text>
-        <Text style={[frameStyles.compass, { color: c.accent, top: STAGE / 2 - 8, left: 8 }]}>E</Text>
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-        {ROTATE_STEPS.map((step) => (
-          <Pressable
-            key={step}
-            onPress={() => nudgeRotation(step)}
-            style={{
-              minWidth: 48,
-              paddingHorizontal: 10,
-              paddingVertical: 10,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: c.lineStrong,
-              backgroundColor: c.bgRaised,
-              alignItems: "center",
-            }}
           >
-            <Text style={styles.body}>{step > 0 ? `+${step}` : String(step)}</Text>
+            <View
+              {...rotateHandle.panHandlers}
+              hitSlop={12}
+              style={[
+                frameStyles.handle,
+                {
+                  backgroundColor: c.accent,
+                  borderColor: c.bgRaised,
+                  left: width / 2 - 9,
+                  top: -10,
+                },
+              ]}
+            />
+          </View>
+          <Text style={[frameStyles.compass, { color: c.accent, top: 6, left: STAGE / 2 - 6 }]}>N</Text>
+          <Text style={[frameStyles.compass, { color: c.accent, top: STAGE / 2 - 8, left: 8 }]}>E</Text>
+        </View>
+      </View>
+      <View style={{ gap: 8, alignItems: "center" }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+          <Pressable
+            onPress={() => setZoom((prev) => clampFramingZoom(prev - FRAMING_ZOOM_STEP))}
+            style={[frameStyles.chip, { borderColor: c.lineStrong, backgroundColor: c.bgRaised }]}
+            accessibilityLabel="Zoom out"
+          >
+            <Text style={styles.body}>−</Text>
           </Pressable>
-        ))}
+          <View style={[frameStyles.chip, { borderColor: c.lineStrong, backgroundColor: c.bgRaised, minWidth: 64 }]}>
+            <Text style={styles.body}>{Math.round(zoomFactor * 100)}%</Text>
+          </View>
+          <Pressable
+            onPress={() => setZoom((prev) => clampFramingZoom(prev + FRAMING_ZOOM_STEP))}
+            style={[frameStyles.chip, { borderColor: c.lineStrong, backgroundColor: c.bgRaised }]}
+            accessibilityLabel="Zoom in"
+          >
+            <Text style={styles.body}>+</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setZoom(1)}
+            style={[frameStyles.chip, { borderColor: c.lineStrong, backgroundColor: c.bgRaised }]}
+            accessibilityLabel="Reset zoom"
+          >
+            <Text style={styles.body}>Fit</Text>
+          </Pressable>
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+          {ROTATE_STEPS.map((step) => (
+            <Pressable
+              key={step}
+              onPress={() => nudgeRotation(step)}
+              style={[frameStyles.chip, { borderColor: c.lineStrong, backgroundColor: c.bgRaised }]}
+            >
+              <Text style={styles.body}>{step > 0 ? `+${step}` : String(step)}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -218,6 +264,10 @@ const frameStyles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
     alignSelf: "center",
+  },
+  zoomLayer: {
+    width: STAGE,
+    height: STAGE,
   },
   plate: { ...StyleSheet.absoluteFill, width: STAGE, height: STAGE, borderRadius: 12 },
   sensor: {
@@ -242,5 +292,13 @@ const frameStyles = StyleSheet.create({
     position: "absolute",
     fontSize: 12,
     fontWeight: "600",
+  },
+  chip: {
+    minWidth: 48,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
   },
 });

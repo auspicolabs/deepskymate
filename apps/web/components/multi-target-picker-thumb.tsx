@@ -11,7 +11,7 @@ function skySrc(
 ): string {
   const fov =
     fovDeg != null && Number.isFinite(fovDeg)
-      ? Math.min(20, Math.max(0.05, fovDeg))
+      ? Math.min(120, Math.max(0.05, fovDeg))
       : Math.min(6, Math.max(0.12, ((majorArcmin ?? 15) / 60) * 1.8));
   return `/api/sky?ra=${raDeg.toFixed(4)}&dec=${decDeg.toFixed(4)}&fov=${fov.toFixed(3)}&size=${size}`;
 }

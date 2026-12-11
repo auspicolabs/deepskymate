@@ -1,4 +1,12 @@
 import { formatDeclination, formatRightAscension } from "./format";
+import {
+  FRAMING_ZOOM_MAX,
+  FRAMING_ZOOM_MIN,
+  FRAMING_ZOOM_STEP,
+  SKY_PLATE_FOV_MAX_DEG,
+  clampFramingZoom,
+  framingFitPlateFovDeg,
+} from "./framing-view";
 import { frameFillPercent, frameFit, frameFitHint, type FrameFit } from "./planning";
 import type { FieldOfView } from "./optics";
 
@@ -6,9 +14,9 @@ import type { FieldOfView } from "./optics";
 export const MOSAIC_MAX_DIM = 5;
 
 /** Plate zoom: higher = closer in (smaller sky FOV). */
-export const MOSAIC_ZOOM_MIN = 0.5;
-export const MOSAIC_ZOOM_MAX = 4;
-export const MOSAIC_ZOOM_STEP = 0.25;
+export const MOSAIC_ZOOM_MIN = FRAMING_ZOOM_MIN;
+export const MOSAIC_ZOOM_MAX = FRAMING_ZOOM_MAX;
+export const MOSAIC_ZOOM_STEP = FRAMING_ZOOM_STEP;
 
 export type MosaicRaDec = {
   raDeg: number;
@@ -149,23 +157,20 @@ function panelPolygon(
 }
 
 export function clampMosaicZoom(value: number): number {
-  if (!Number.isFinite(value)) return 1;
-  const stepped = Math.round(value / MOSAIC_ZOOM_STEP) * MOSAIC_ZOOM_STEP;
-  return Math.min(MOSAIC_ZOOM_MAX, Math.max(MOSAIC_ZOOM_MIN, Number(stepped.toFixed(2))));
+  return clampFramingZoom(value);
 }
 
 /**
- * Plate FOV that frames the mosaic with a little margin (sky API caps at 20°).
- * `zoom` > 1 zooms in (narrower FOV); `zoom` < 1 zooms out.
- * Zoom is applied relative to the clamped fit FOV so each step stays visible.
+ * Plate FOV that frames the mosaic with a little margin.
+ * `zoom` > 1 zooms in (narrower FOV via UI scale); `zoom` < 1 zooms out (wider plate).
  */
 export function mosaicPlateFovDeg(
   plan: Pick<MosaicPlan, "mosaicWidthDeg" | "mosaicHeightDeg">,
   zoom = 1,
 ): number {
-  const span = Math.max(plan.mosaicWidthDeg, plan.mosaicHeightDeg) * 1.25;
-  const fit = Math.min(20, Math.max(0.08, span));
-  return Math.min(20, Math.max(0.08, fit / clampMosaicZoom(zoom)));
+  const fit = framingFitPlateFovDeg(plan.mosaicWidthDeg, plan.mosaicHeightDeg, 1.25);
+  const plateZoom = Math.min(1, clampMosaicZoom(zoom));
+  return Math.min(SKY_PLATE_FOV_MAX_DEG, Math.max(0.08, fit / plateZoom));
 }
 
 export function formatMosaicPanelCoords(panel: MosaicPanel): string {

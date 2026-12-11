@@ -175,7 +175,7 @@ describe("collagePlateFovDeg", () => {
       requiredHeightDeg: 0.9,
     });
     expect(fov).toBeGreaterThan(2);
-    expect(fov).toBeLessThanOrEqual(20);
+    expect(fov).toBeLessThanOrEqual(120);
   });
 
   it("zooms out more when the required span nearly fills the frame", () => {

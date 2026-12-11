@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Line } from "react-native-svg";
 import {
+  SKY_PLATE_FOV_MAX_DEG,
+  clampFramingZoom,
   collagePlateFovDeg,
   equatorialToPixel,
   formatDeclination,
   formatRightAscension,
+  framingViewScale,
   type CollagePlan,
   type DeepSkyObject,
 } from "@dss/core";
@@ -27,6 +30,8 @@ type Props = {
   edges?: ReadonlyArray<readonly [string, string]>;
   /** Override DSS plate FOV (deg). Defaults to collagePlateFovDeg(plan). */
   plateFovDeg?: number;
+  /** Preview zoom: under 1 widens the plate; over 1 zooms in via CSS scale. */
+  zoom?: number;
 };
 
 function shortLabel(name: string): string {
@@ -43,6 +48,7 @@ export function CollageSkyPreview({
   showNames = true,
   edges = [],
   plateFovDeg,
+  zoom = 1,
 }: Props) {
   const styles = useThemeStyles(theme);
   const c = colors(theme);
@@ -50,7 +56,13 @@ export function CollageSkyPreview({
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const plateFov = plateFovDeg ?? collagePlateFovDeg(plan);
+  const zoomFactor = clampFramingZoom(zoom);
+  const viewScale = framingViewScale(zoomFactor);
+  const baseFov = plateFovDeg ?? collagePlateFovDeg(plan);
+  const plateFov = Math.min(
+    SKY_PLATE_FOV_MAX_DEG,
+    Math.max(0.08, baseFov / Math.min(1, zoomFactor)),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -106,6 +118,7 @@ export function CollageSkyPreview({
   return (
     <View style={{ gap: 8 }}>
       <View style={[local.stage, { borderColor: c.line, backgroundColor: c.bgSunken }]}>
+        <View style={[local.zoomLayer, { transform: [{ scale: viewScale }] }]}>
         {/* Plate sits in its own layer so Android Image cannot cover overlays. */}
         <View style={local.plateLayer} pointerEvents="none">
           {uri && !failed ? (
@@ -243,11 +256,12 @@ export function CollageSkyPreview({
 
         <Text style={[local.compass, { top: 8, left: STAGE / 2 - 6, color: "#ffffff" }]}>N</Text>
         <Text style={[local.compass, { top: STAGE / 2 - 8, left: 8, color: "#ffffff" }]}>E</Text>
+        </View>
       </View>
       <Text style={styles.muted}>
         FOV {plan.frameWidthDeg.toFixed(2)}° × {plan.frameHeightDeg.toFixed(2)}° ·{" "}
         {formatRightAscension(plan.center.raDeg)} · {formatDeclination(plan.center.decDeg)} · rot{" "}
-        {plan.rotationDeg.toFixed(0)}°
+        {plan.rotationDeg.toFixed(0)}° · {Math.round(zoomFactor * 100)}%
       </Text>
     </View>
   );
@@ -261,6 +275,10 @@ const local = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
     alignSelf: "center",
+  },
+  zoomLayer: {
+    width: STAGE,
+    height: STAGE,
   },
   plateLayer: {
     ...StyleSheet.absoluteFill,

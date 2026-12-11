@@ -6,6 +6,7 @@ import {
   type CollagePlan,
   type CollageTargetInput,
 } from "./collage";
+import { SKY_PLATE_FOV_MAX_DEG } from "./framing-view";
 
 export type AsterismFitKind = "fits" | "tight" | "needs_wider";
 
@@ -101,7 +102,7 @@ export function asterismPlateFovDeg(plan: AsterismFramePlan): number {
   const base = collagePlateFovDeg(plan.collage);
   const extra =
     plan.fit === "tight" ? 1.22 : plan.fit === "fits" ? 1.14 : 1.06;
-  return Math.min(20, Math.max(0.2, base * extra));
+  return Math.min(SKY_PLATE_FOV_MAX_DEG, Math.max(0.2, base * extra));
 }
 
 export function asterismStarsToCollageTargets(

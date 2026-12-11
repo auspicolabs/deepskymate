@@ -12,6 +12,7 @@ import {
   focalRatio,
   frameFillPercent,
   frameFit,
+  framingFitPlateFovDeg,
   pixelScaleArcsec,
   rankTargets,
   samplingAdvice,
@@ -348,7 +349,6 @@ export function usePlanner() {
       smartMode?.focalLengthMm ??
       (smart ? telescope.focalLengthMm : effectiveFocalLengthMm(telescope, reducer));
     const field = fieldOfView(camera, focalLengthMm);
-    const longest = Math.max(field.widthDeg, field.heightDeg);
     const scale = pixelScaleArcsec(camera.pixelSizeUm, focalLengthMm);
     return {
       focalLengthMm,
@@ -356,7 +356,7 @@ export function usePlanner() {
       field,
       pixelScale: scale,
       sampling: samplingAdvice(scale, bortle),
-      imageFovDeg: Math.min(20, Math.max(0.08, longest * 1.45)),
+      imageFovDeg: framingFitPlateFovDeg(field.widthDeg, field.heightDeg),
       disagreement: sensorDisagreement(camera),
     };
   }, [telescope, camera, reducer, focalOverrideMm, bortle, smart, smartMode]);

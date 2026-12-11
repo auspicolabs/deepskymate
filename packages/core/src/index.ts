@@ -4,6 +4,7 @@ export * from "./time";
 export * from "./healpix";
 export * from "./projection";
 export * from "./optics";
+export * from "./framing-view";
 export * from "./integration";
 export * from "./altitude";
 export * from "./ranking";

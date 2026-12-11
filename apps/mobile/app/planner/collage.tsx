@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  FRAMING_ZOOM_STEP,
   TARGET_LIST_FILTERS,
   addDaysIso,
   civilDate,
+  clampFramingZoom,
   customListRangesActive,
   filterCatalogueIgnoringDate,
   formatDeclination,
@@ -57,6 +59,7 @@ export default function CollagePlannerScreen() {
   const [listsOpen, setListsOpen] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
   const [paddingPercent, setPaddingPercent] = useState(10);
+  const [framingZoom, setFramingZoom] = useState(1);
   const [showTargetNames, setShowTargetNames] = useState(true);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [pendingIds, setPendingIds] = useState<string[] | null>(null);
@@ -425,6 +428,8 @@ export default function CollagePlannerScreen() {
                 <FramingToolbar
                   paddingPercent={paddingPercent}
                   setPaddingPercent={setPaddingPercent}
+                  framingZoom={framingZoom}
+                  setFramingZoom={setFramingZoom}
                   showTargetNames={showTargetNames}
                   setShowTargetNames={setShowTargetNames}
                   styles={styles}
@@ -484,10 +489,13 @@ export default function CollagePlannerScreen() {
                       objectsById={catalogueById}
                       colors={colorById}
                       showNames={showTargetNames}
+                      zoom={framingZoom}
                     />
                     <FramingToolbar
                       paddingPercent={paddingPercent}
                       setPaddingPercent={setPaddingPercent}
+                      framingZoom={framingZoom}
+                      setFramingZoom={setFramingZoom}
                       showTargetNames={showTargetNames}
                       setShowTargetNames={setShowTargetNames}
                       styles={styles}
@@ -673,6 +681,8 @@ export default function CollagePlannerScreen() {
 function FramingToolbar({
   paddingPercent,
   setPaddingPercent,
+  framingZoom,
+  setFramingZoom,
   showTargetNames,
   setShowTargetNames,
   styles,
@@ -680,6 +690,8 @@ function FramingToolbar({
 }: {
   paddingPercent: number;
   setPaddingPercent: (value: number | ((prev: number) => number)) => void;
+  framingZoom: number;
+  setFramingZoom: (value: number | ((prev: number) => number)) => void;
   showTargetNames: boolean;
   setShowTargetNames: (value: boolean | ((prev: boolean) => boolean)) => void;
   styles: ReturnType<typeof useThemeStyles>;
@@ -701,6 +713,23 @@ function FramingToolbar({
         minusLabel="Decrease padding"
         plusLabel="Increase padding"
       />
+      <StepperRow
+        label="Zoom"
+        value={`${Math.round(clampFramingZoom(framingZoom) * 100)}%`}
+        onMinus={() => setFramingZoom((value) => clampFramingZoom(value - FRAMING_ZOOM_STEP))}
+        onPlus={() => setFramingZoom((value) => clampFramingZoom(value + FRAMING_ZOOM_STEP))}
+        styles={styles}
+        c={c}
+        minusLabel="Zoom out"
+        plusLabel="Zoom in"
+      />
+      <Pressable
+        onPress={() => setFramingZoom(1)}
+        accessibilityLabel="Reset zoom"
+        style={[styles.chip, { minWidth: 48, alignItems: "center" }]}
+      >
+        <Text style={styles.chipText}>Fit</Text>
+      </Pressable>
       <Pressable
         onPress={() => setShowTargetNames((value) => !value)}
         accessibilityRole="checkbox"

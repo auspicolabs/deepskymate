@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  SKY_PLATE_FOV_MAX_DEG,
+  clampFramingZoom,
   collagePlateFovDeg,
   equatorialToPixel,
   formatDeclination,
   formatRightAscension,
+  framingViewScale,
   objectTitle,
   type CollagePlan,
   type DeepSkyObject,
@@ -23,6 +26,8 @@ type Props = {
   edges?: ReadonlyArray<readonly [string, string]>;
   /** Override DSS plate FOV (deg). Defaults to collagePlateFovDeg(plan). */
   plateFovDeg?: number;
+  /** Preview zoom: under 1 widens the plate; over 1 zooms in via CSS scale. */
+  zoom?: number;
 };
 
 export function CollageSkyPreview({
@@ -32,11 +37,18 @@ export function CollageSkyPreview({
   showNames = true,
   edges = [],
   plateFovDeg,
+  zoom = 1,
 }: Props) {
   const [plate, setPlate] = useState<{ key: string; url: string } | null>(null);
   const [failureFor, setFailureFor] = useState<string | null>(null);
 
-  const plateFov = plateFovDeg ?? collagePlateFovDeg(plan);
+  const zoomFactor = clampFramingZoom(zoom);
+  const viewScale = framingViewScale(zoomFactor);
+  const baseFov = plateFovDeg ?? collagePlateFovDeg(plan);
+  const plateFov = Math.min(
+    SKY_PLATE_FOV_MAX_DEG,
+    Math.max(0.08, baseFov / Math.min(1, zoomFactor)),
+  );
   const requestKey = useMemo(
     () =>
       new URLSearchParams({
@@ -109,79 +121,81 @@ export function CollageSkyPreview({
   return (
     <div className="collage-sky">
       <div className="collage-stage mosaic-stage" aria-label="Collage sky framing with DSS survey plate">
-        {imageUrl ? (
-          <img className="plate" src={imageUrl} alt="DSS2 colour field around collage center" />
-        ) : (
-          <div className="collage-sky-placeholder">{failed ? "Sky plate unavailable" : "Loading sky…"}</div>
-        )}
+        <div className="framing-zoom-scale" style={{ transform: `scale(${viewScale})` }}>
+          {imageUrl ? (
+            <img className="plate" src={imageUrl} alt="DSS2 colour field around collage center" />
+          ) : (
+            <div className="collage-sky-placeholder">{failed ? "Sky plate unavailable" : "Loading sky…"}</div>
+          )}
 
-        <div
-          className="collage-fov-box collage-required-box"
-          style={{
-            width: `${requiredWPct}%`,
-            height: `${requiredHPct}%`,
-            ["--rot" as string]: `${plan.rotationDeg}deg`,
-          }}
-          aria-hidden="true"
-        />
-        <div
-          className="collage-fov-box collage-sensor-box"
-          style={{
-            width: `${frameWPct}%`,
-            height: `${frameHPct}%`,
-            ["--rot" as string]: `${plan.rotationDeg}deg`,
-          }}
-          aria-hidden="true"
-        />
+          <div
+            className="collage-fov-box collage-required-box"
+            style={{
+              width: `${requiredWPct}%`,
+              height: `${requiredHPct}%`,
+              ["--rot" as string]: `${plan.rotationDeg}deg`,
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="collage-fov-box collage-sensor-box"
+            style={{
+              width: `${frameWPct}%`,
+              height: `${frameHPct}%`,
+              ["--rot" as string]: `${plan.rotationDeg}deg`,
+            }}
+            aria-hidden="true"
+          />
 
-        {markers.map((marker) =>
-          marker.majorPct > 0 ? (
-            <span
-              key={`ellipse-${marker.id}`}
-              className="ellipse collage-target-ellipse"
-              style={{
-                left: `${marker.x}%`,
-                top: `${marker.y}%`,
-                width: `${Math.max(marker.minorPct, 1.2)}%`,
-                height: `${Math.max(marker.majorPct, 1.2)}%`,
-                ["--pa" as string]: `${-marker.pa}deg`,
-                borderColor: marker.color,
-              }}
-            />
-          ) : null,
-        )}
-
-        <svg className="collage-sky-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {edges.map(([fromId, toId]) => {
-            const from = markers.find((marker) => marker.id === fromId);
-            const to = markers.find((marker) => marker.id === toId);
-            if (!from || !to) return null;
-            return (
-              <line
-                key={`${fromId}-${toId}`}
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
-                stroke="rgba(255,255,255,0.88)"
-                strokeWidth={0.55}
-                strokeLinecap="round"
+          {markers.map((marker) =>
+            marker.majorPct > 0 ? (
+              <span
+                key={`ellipse-${marker.id}`}
+                className="ellipse collage-target-ellipse"
+                style={{
+                  left: `${marker.x}%`,
+                  top: `${marker.y}%`,
+                  width: `${Math.max(marker.minorPct, 1.2)}%`,
+                  height: `${Math.max(marker.majorPct, 1.2)}%`,
+                  ["--pa" as string]: `${-marker.pa}deg`,
+                  borderColor: marker.color,
+                }}
               />
-            );
-          })}
-          {markers.map((marker) => (
-            <g key={marker.id}>
-              <circle cx={marker.x} cy={marker.y} r={1.35} fill={marker.color} stroke="rgba(0,0,0,0.55)" strokeWidth={0.35} />
-              {showNames ? (
-                <text className="collage-sky-label" x={marker.x + 1.8} y={marker.y - 1.4} fill={marker.color}>
-                  {marker.name}
-                </text>
-              ) : null}
-            </g>
-          ))}
-        </svg>
-        <span className="compass n">N</span>
-        <span className="compass e">E</span>
+            ) : null,
+          )}
+
+          <svg className="collage-sky-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {edges.map(([fromId, toId]) => {
+              const from = markers.find((marker) => marker.id === fromId);
+              const to = markers.find((marker) => marker.id === toId);
+              if (!from || !to) return null;
+              return (
+                <line
+                  key={`${fromId}-${toId}`}
+                  x1={from.x}
+                  y1={from.y}
+                  x2={to.x}
+                  y2={to.y}
+                  stroke="rgba(255,255,255,0.88)"
+                  strokeWidth={0.55}
+                  strokeLinecap="round"
+                />
+              );
+            })}
+            {markers.map((marker) => (
+              <g key={marker.id}>
+                <circle cx={marker.x} cy={marker.y} r={1.35} fill={marker.color} stroke="rgba(0,0,0,0.55)" strokeWidth={0.35} />
+                {showNames ? (
+                  <text className="collage-sky-label" x={marker.x + 1.8} y={marker.y - 1.4} fill={marker.color}>
+                    {marker.name}
+                  </text>
+                ) : null}
+              </g>
+            ))}
+          </svg>
+          <span className="compass n">N</span>
+          <span className="compass e">E</span>
+        </div>
       </div>
       <div className="collage-sky-readout mosaic-sky-readout" aria-live="polite">
         <span>
@@ -191,6 +205,7 @@ export function CollageSkyPreview({
           {formatRightAscension(plan.center.raDeg)} · {formatDeclination(plan.center.decDeg)}
         </span>
         <span>rot {plan.rotationDeg.toFixed(0)}°</span>
+        <span>{Math.round(zoomFactor * 100)}%</span>
         {loading ? <span>Loading plate…</span> : null}
       </div>
     </div>
