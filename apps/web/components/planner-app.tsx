@@ -1,6 +1,11 @@
 "use client";
 
+/**
+ * Web app shell: Tonight / Planner / Profile tabs, auth + planner providers, Sentry init.
+ * Tab bodies: minimal-layouts (Tonight), planner-hub, profile-hub.
+ */
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AuthProvider } from "./auth-context";
 import { ThemeToggle, TonightPage } from "./minimal-layouts";
 import { PlannerHubPage } from "./planner-hub";
@@ -58,7 +63,7 @@ export function PlannerApp() {
             <footer className="app-footer">
               <div className="app-footer-main">
                 <div className="app-footer-brand-block">
-                  <a className="app-footer-brand" href="/" aria-label="DeepSkyMate home">
+                  <Link className="app-footer-brand" href="/" aria-label="DeepSkyMate home">
                     <img
                       className="brand-lockup brand-lockup-dark"
                       src="/deepskymate-logo-dark.svg"
@@ -66,7 +71,7 @@ export function PlannerApp() {
                       width={120}
                       height={29}
                     />
-                  </a>
+                  </Link>
                   <div className="app-footer-stores" aria-label="Mobile apps coming soon">
                     <span className="app-footer-store-badge" title="App Store — coming soon" aria-label="App Store, coming soon">
                       <AppStoreBadge />

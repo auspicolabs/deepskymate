@@ -1,3 +1,8 @@
+/**
+ * Freemium plan features, defaults, and entitlement resolution (Free/Pro/custom).
+ * Catalog merge with DB extras: plan-catalog-merge.ts
+ * Clients: apps/web/lib/use-entitlement.ts, apps/mobile entitlement context
+ */
 export type PlanKey = "free" | "pro";
 export type EntitlementTier = "guest" | "free" | "pro";
 export type AdMode = "standard" | "minimal" | "none";

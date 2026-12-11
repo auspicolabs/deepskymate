@@ -26,7 +26,7 @@ export function displayToIsoDate(display: string): string | null {
     if (month < 1) return null;
     return toValidIso(Number(named[3]), month, Number(named[1]));
   }
-  const numeric = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(raw);
+  const numeric = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(raw);
   if (!numeric?.[1] || !numeric[2] || !numeric[3]) return null;
   return toValidIso(Number(numeric[3]), Number(numeric[1]), Number(numeric[2]));
 }

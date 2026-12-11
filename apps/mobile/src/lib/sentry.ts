@@ -1,3 +1,6 @@
+/**
+ * Optional React Native Sentry. Parallel to apps/web/lib/sentry.ts (different SDK).
+ */
 type SentryLike = {
   init: (options: { dsn: string; tracesSampleRate?: number }) => void;
   captureException: (error: unknown) => void;

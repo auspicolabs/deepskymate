@@ -65,7 +65,7 @@ export function ListsProvider({ children }: { children: ReactNode }) {
         );
       }
 
-      const { data: remoteLists } = await supabase.from("target_lists").select("id,name,created_at").eq("user_id", userId);
+      await supabase.from("target_lists").select("id,name,created_at").eq("user_id", userId);
       const localOnly = state.lists.filter((list) => !list.id.startsWith("sb-"));
       for (const list of localOnly) {
         const { data: created } = await supabase

@@ -138,7 +138,7 @@ function AddLocationModal({ open, onClose }: { open: boolean; onClose: () => voi
     return pool.slice(0, 12);
   }, [query]);
 
-  function useSite(site: Site, activate: boolean) {
+  function selectSite(site: Site, activate: boolean) {
     if (activate) planner.chooseSite(site);
     else planner.saveSite(site);
     onClose();
@@ -172,7 +172,7 @@ function AddLocationModal({ open, onClose }: { open: boolean; onClose: () => voi
                   <Pressable
                     key={`${result.latitude}-${result.longitude}-${result.name}`}
                     style={styles.card}
-                    onPress={() => useSite(result, true)}
+                    onPress={() => selectSite(result, true)}
                   >
                     <Text style={styles.body}>{result.name}</Text>
                     <Text style={styles.muted}>{result.timezone}</Text>
@@ -183,7 +183,7 @@ function AddLocationModal({ open, onClose }: { open: boolean; onClose: () => voi
 
             <Text style={styles.label}>Presets</Text>
             {presets.map((item) => (
-              <Pressable key={item.id} style={styles.card} onPress={() => useSite(item, true)}>
+              <Pressable key={item.id} style={styles.card} onPress={() => selectSite(item, true)}>
                 <Text style={styles.body}>{item.name}</Text>
                 <Text style={styles.muted}>
                   {item.latitude.toFixed(2)}°, {item.longitude.toFixed(2)}°
@@ -212,7 +212,7 @@ function AddLocationModal({ open, onClose }: { open: boolean; onClose: () => voi
                 setError("Longitude must be between −180 and 180.");
                 return;
               }
-              useSite(
+              selectSite(
                 {
                   id: `site-${Date.now()}`,
                   name: name.trim() || "Custom coordinates",

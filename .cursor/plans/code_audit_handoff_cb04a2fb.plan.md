@@ -4,31 +4,31 @@ overview: Full maintainability pass (docs, structure, tooling, performance) on a
 todos:
   - id: safety-branch
     content: Create and push audit/maintainability-handoff from main as safety backup
-    status: in_progress
+    status: completed
   - id: docs-map
     content: Add docs/ARCHITECTURE, CONTRIBUTING, MODULE_MAP, RUNBOOK, PLANS_INDEX; refresh root README
-    status: pending
+    status: completed
   - id: module-headers
     content: Add concise purpose headers on key web/mobile/core/billing entrypoints
-    status: pending
+    status: completed
   - id: tooling
     content: Fix mobile ESLint; document pnpm check as handoff gate; note Playwright scripts
-    status: pending
+    status: completed
   - id: shared-extracts
     content: Extract high-ROI shared non-UI helpers (sync/entitlement/sentry) into packages
-    status: pending
+    status: completed
   - id: split-hotspots
     content: Section/split largest UI modules safely; CSS section index for globals.css
-    status: pending
+    status: completed
   - id: perf-hygiene
     content: Targeted perf passes + smoke Tonight/Planner/Profile/Subscription
-    status: pending
+    status: completed
   - id: handoff-doc
     content: Write docs/HANDOFF.md with env, debt, and do-not-break surfaces
-    status: pending
+    status: completed
   - id: merge-main
     content: After green pnpm check + feature smoke, merge audit branch into main and push
-    status: pending
+    status: in_progress
 isProject: false
 ---
 

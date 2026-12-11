@@ -1,5 +1,14 @@
 "use client";
 
+/**
+ * Tonight target list UI: search/sort/filters, shortlist cards, framing/facts helpers.
+ * Large on purpose — keep regions contiguous; shared maths stay in @dss/core.
+ *
+ * Regions (search markers below):
+ *   TARGET_LIST_TOOLS — sort/search/filter chrome
+ *   TARGET_CARD — row / card rendering
+ *   TARGET_FACTS — altitude / framing facts
+ */
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -43,6 +52,7 @@ import { Section } from "./section";
 
 const TONIGHT_AD_EVERY = 6;
 
+/* --- TARGET_CARD: shortlist + rows --- */
 export function Shortlist({ detail }: { detail?: ReactNode }) {
   const {
     shortlist,
@@ -406,6 +416,7 @@ function useMenuDismiss(open: boolean, host: RefObject<HTMLElement | null>, setO
   }, [open, host]);
 }
 
+/* --- TARGET_LIST_TOOLS: filter / search / sort --- */
 function ListFilter({
   filter,
   ranges,
@@ -749,6 +760,7 @@ function ListSort({
   );
 }
 
+/* --- TARGET_FACTS: tips, thumbs, sky preview, object details --- */
 function FactInfo({ tip }: { tip: string }) {
   const [open, setOpen] = useState(false);
   const host = useRef<HTMLSpanElement>(null);

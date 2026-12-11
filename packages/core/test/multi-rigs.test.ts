@@ -89,6 +89,10 @@ function fakeResult(
       moonPhaseAngle: 0,
       moonIlluminatedFraction: 0.1,
       moonPhaseName: "New",
+      solarNightStart: null,
+      solarNightEnd: null,
+      moonRise: null,
+      moonSet: null,
     },
     ...partial,
   };

@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * Optional browser Sentry. Intentionally separate from mobile (@sentry/react-native).
+ * Shared pattern only — no isomorphic package (SDK packages differ).
+ */
 type SentryLike = {
   init: (options: { dsn: string; environment?: string; tracesSampleRate?: number }) => void;
   captureException: (error: unknown) => void;

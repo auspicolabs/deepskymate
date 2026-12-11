@@ -1,3 +1,21 @@
+/*
+  globals.css section index (approximate line anchors — search class names if drifted)
+  -----------------------------------------------------------------------------
+  ~1      Theme tokens (:root / light / night)
+  ~90     Skip link, desk/topbar, classic planner primitives
+  ~555    Footer
+  ~815    .minimal redesign shell + tabs
+  ~1170   Tonight hero / list / target cards
+  ~2755   App shell (Tonight / Planner / Profile chrome)
+  ~2837   Hub pages (Planner hub tiles, Profile hub)
+  ~3889   Billing / subscription
+  ~4083   Ad slots
+  ~4731   Equipment lists
+  ~4847   Target lists sections
+  ~5234   About / legal prose helpers
+  Prefer editing the nearest section over inventing parallel selectors.
+*/
+
 :root {
   color-scheme: dark;
   --bg: #141616;

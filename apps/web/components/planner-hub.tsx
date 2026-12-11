@@ -88,17 +88,17 @@ export function PlannerHubPage() {
 
   useEffect(() => {
     function openPending(detail?: { module?: ImagingPlanModule }) {
-      const module = detail?.module ?? readPendingModule();
-      if (!module) return;
+      const planModule = detail?.module ?? readPendingModule();
+      if (!planModule) return;
       if (
-        module === "multi-target" ||
-        module === "single-target" ||
-        module === "multi-rigs" ||
-        module === "mosaic" ||
-        module === "collage" ||
-        module === "asterisms"
+        planModule === "multi-target" ||
+        planModule === "single-target" ||
+        planModule === "multi-rigs" ||
+        planModule === "mosaic" ||
+        planModule === "collage" ||
+        planModule === "asterisms"
       ) {
-        setSection(module);
+        setSection(planModule);
       }
     }
     function onOpen(event: Event) {

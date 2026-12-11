@@ -1,3 +1,6 @@
+/**
+ * Expo root: auth/entitlement/planner/lists providers + stack for tabs, planner, profile, target.
+ */
 import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";

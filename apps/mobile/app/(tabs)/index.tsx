@@ -690,27 +690,6 @@ function SearchGlyph({ color }: { color: string }) {
   );
 }
 
-function formatDayLong(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match?.[1] || !match[2] || !match[3]) return iso;
-  const months = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-  const month = months[Number(match[2]) - 1] ?? match[2];
-  return `${Number(match[3])} ${month} ${match[1]}`;
-}
-
 const REDUCERS: { value: number; label: string }[] = [
   { value: 1, label: "1.0× flattener or none" },
   { value: 0.8, label: "0.8× reducer" },
@@ -764,7 +743,6 @@ function TonightWeatherLine({
   bortle: number;
   bortleLoading: boolean;
 }) {
-  const styles = useThemeStyles(theme);
   const [line, setLine] = useState("Sky cover loading…");
 
   useEffect(() => {

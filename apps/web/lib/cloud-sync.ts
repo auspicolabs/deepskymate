@@ -1,6 +1,18 @@
 "use client";
 
-import type { Camera, ImagingFilter, Telescope } from "@dss/core";
+/**
+ * Web cloud sync: pull/push profile + Primary gear kit via browser Supabase.
+ * Row ↔ gear mapping lives in `@dss/core` (`cloud-gear-sync`).
+ * See also: apps/mobile/src/lib/cloud-sync.ts
+ */
+
+import {
+  CLOUD_GEAR_PROFILE_NAME,
+  cameraToCloudInsert,
+  filterToCloudInsert,
+  mergeCustomGear,
+  telescopeToCloudInsert,
+} from "@dss/core";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import {
   loadProfile,
@@ -10,8 +22,6 @@ import {
   type LocalProfile,
   type StoredSession,
 } from "@/lib/storage";
-
-const GEAR_PROFILE_NAME = "Primary";
 
 /** Pull remote profile into local storage (remote wins when set). */
 export async function pullProfileFromCloud(): Promise<LocalProfile | null> {
@@ -74,7 +84,7 @@ export async function pushGearToCloud(session: StoredSession): Promise<{ error: 
     .from("gear_profiles")
     .select("id")
     .eq("user_id", userId)
-    .eq("name", GEAR_PROFILE_NAME)
+    .eq("name", CLOUD_GEAR_PROFILE_NAME)
     .maybeSingle();
 
   let gearProfileId = existing?.id as string | undefined;
@@ -94,7 +104,7 @@ export async function pushGearToCloud(session: StoredSession): Promise<{ error: 
       .from("gear_profiles")
       .insert({
         user_id: userId,
-        name: GEAR_PROFILE_NAME,
+        name: CLOUD_GEAR_PROFILE_NAME,
         site_name: site?.name ?? null,
         latitude: site?.latitude ?? null,
         longitude: site?.longitude ?? null,
@@ -112,51 +122,24 @@ export async function pushGearToCloud(session: StoredSession): Promise<{ error: 
     supabase.from("gear_filters").delete().eq("gear_profile_id", gearProfileId),
   ]);
 
-  const scopes = session.customTelescopes;
-  if (scopes.length) {
-    const { error } = await supabase.from("gear_telescopes").insert(
-      scopes.map((item) => ({
-        gear_profile_id: gearProfileId,
-        seed_id: item.id,
-        name: item.name,
-        aperture_mm: item.apertureMm,
-        focal_length_mm: item.focalLengthMm,
-      })),
-    );
+  if (session.customTelescopes.length) {
+    const { error } = await supabase
+      .from("gear_telescopes")
+      .insert(session.customTelescopes.map((item) => telescopeToCloudInsert(gearProfileId!, item)));
     if (error) return { error: error.message };
   }
 
-  const cameras = session.customCameras;
-  if (cameras.length) {
-    const { error } = await supabase.from("gear_cameras").insert(
-      cameras.map((item) => ({
-        gear_profile_id: gearProfileId,
-        seed_id: item.id,
-        name: item.name,
-        sensor_width_mm: item.sensorWidthMm,
-        sensor_height_mm: item.sensorHeightMm,
-        pixel_size_um: item.pixelSizeUm,
-        width_px: item.widthPx,
-        height_px: item.heightPx,
-        sensor: item.sensor,
-        read_noise_e: item.readNoiseE,
-      })),
-    );
+  if (session.customCameras.length) {
+    const { error } = await supabase
+      .from("gear_cameras")
+      .insert(session.customCameras.map((item) => cameraToCloudInsert(gearProfileId!, item)));
     if (error) return { error: error.message };
   }
 
-  const filters = session.customFilters;
-  if (filters.length) {
-    const { error } = await supabase.from("gear_filters").insert(
-      filters.map((item) => ({
-        gear_profile_id: gearProfileId,
-        seed_id: item.id,
-        name: item.name,
-        kind: item.kind,
-        bandpass_nm: item.bandpassNm,
-        transmission: item.transmission,
-      })),
-    );
+  if (session.customFilters.length) {
+    const { error } = await supabase
+      .from("gear_filters")
+      .insert(session.customFilters.map((item) => filterToCloudInsert(gearProfileId!, item)));
     if (error) return { error: error.message };
   }
 
@@ -175,7 +158,7 @@ export async function pullGearFromCloud(): Promise<StoredSession | null> {
     .from("gear_profiles")
     .select("id")
     .eq("user_id", userId)
-    .eq("name", GEAR_PROFILE_NAME)
+    .eq("name", CLOUD_GEAR_PROFILE_NAME)
     .maybeSingle();
   if (!gearProfile?.id) return null;
 
@@ -188,45 +171,18 @@ export async function pullGearFromCloud(): Promise<StoredSession | null> {
   const local = loadSession();
   if (!local) return null;
 
-  const remoteScopes: Telescope[] = (telescopes ?? []).map((row) => ({
-    id: (row.seed_id as string) || (row.id as string),
-    name: row.name as string,
-    apertureMm: Number(row.aperture_mm),
-    focalLengthMm: Number(row.focal_length_mm),
-    custom: true,
-  }));
-  const remoteCameras: Camera[] = (cameras ?? []).map((row) => ({
-    id: (row.seed_id as string) || (row.id as string),
-    name: row.name as string,
-    sensorWidthMm: Number(row.sensor_width_mm),
-    sensorHeightMm: Number(row.sensor_height_mm),
-    pixelSizeUm: Number(row.pixel_size_um),
-    widthPx: Number(row.width_px),
-    heightPx: Number(row.height_px),
-    sensor: row.sensor as Camera["sensor"],
-    readNoiseE: Number(row.read_noise_e),
-    custom: true,
-  }));
-  const remoteFilters: ImagingFilter[] = (filters ?? []).map((row) => ({
-    id: (row.seed_id as string) || (row.id as string),
-    name: row.name as string,
-    kind: row.kind as ImagingFilter["kind"],
-    bandpassNm: Number(row.bandpass_nm),
-    transmission: Number(row.transmission),
-    custom: true,
-  }));
-
-  const mergeById = <T extends { id: string }>(localItems: T[], remoteItems: T[]): T[] => {
-    const map = new Map(localItems.map((item) => [item.id, item]));
-    for (const item of remoteItems) map.set(item.id, item);
-    return [...map.values()];
-  };
+  const merged = mergeCustomGear({
+    localTelescopes: local.customTelescopes,
+    localCameras: local.customCameras,
+    localFilters: local.customFilters,
+    remoteTelescopes: telescopes ?? [],
+    remoteCameras: cameras ?? [],
+    remoteFilters: filters ?? [],
+  });
 
   const next: StoredSession = {
     ...local,
-    customTelescopes: mergeById(local.customTelescopes, remoteScopes),
-    customCameras: mergeById(local.customCameras, remoteCameras),
-    customFilters: mergeById(local.customFilters, remoteFilters),
+    ...merged,
   };
   saveSession(next);
   return next;

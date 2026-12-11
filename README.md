@@ -1,8 +1,10 @@
 # DeepSkyMate
 
-Astrophotography planner by DarkSkyscapes. Pick a site and a night, see which catalogue objects are actually up, check cloud cover, and preview how the target sits on the sensor of the rig you are using.
+Astrophotography planner by Auspico Labs / DarkSkyscapes. Pick a site and a night, see which catalogue objects are actually up, check cloud cover, and preview how the target sits on the sensor of the rig you are using.
 
-Phase 1 is a web app. Later phases add accounts, a private Panchang engine, and a native client. The astronomy and gear maths already live in a framework-free package so that work does not have to start over.
+**Shipped product surface:** Next.js web app + Expo mobile app, Supabase auth/sync, freemium Free/Pro (web checkout), admin dashboard, ad placeholders, and a private Panchang engine called only from the server. Astronomy and gear maths live in framework-free `@dss/core` / `@dss/data` so web and native share one engine.
+
+**New engineers:** start at [`docs/HANDOFF.md`](docs/HANDOFF.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Contributor commands: [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
 
 ## What you can do
 
@@ -22,26 +24,26 @@ Phase 1 is a web app. Later phases add accounts, a private Panchang engine, and 
 ## Repository
 
 ```
-apps/web          Next.js App Router UI (+ APIs for sky/weather/place)
+apps/web          Next.js App Router UI + all HTTP APIs (sky/weather/billing/admin/…)
 apps/mobile       Expo Router iOS/Android app
-packages/core     Astronomy, optics, catalogue search, weather parsing, Panchang interface
+packages/core     Astronomy, optics, ranking, entitlements (no DOM)
 packages/data     Catalogue JSON, seed gear, site presets
-supabase          Auth + lists/gear migrations
+supabase          Migrations (auth, lists, gear, billing, admin)
+docs/             Architecture, module map, runbook, handoff
 ```
 
-`@dss/core` and `@dss/data` have no DOM dependency; the Expo app imports them directly for offline planning.
+`@dss/core` and `@dss/data` have no DOM dependency; the Expo app imports them directly for offline planning. Module locations: [`docs/MODULE_MAP.md`](docs/MODULE_MAP.md).
 
 ```
 pnpm install
 pnpm --filter @dss/web dev       # http://localhost:3000
-pnpm --filter @dss/mobile start  # Expo
-pnpm test
-pnpm typecheck
-pnpm lint
+pnpm --filter @dss/mobile dev    # Expo
+pnpm check                       # lint + typecheck + test (preferred gate)
+pnpm test && pnpm typecheck && pnpm lint
 pnpm build
 ```
 
-See [`apps/mobile/README.md`](apps/mobile/README.md) for mobile env vars and Supabase setup.
+See [`apps/mobile/README.md`](apps/mobile/README.md) for mobile env vars and Supabase setup. Migrations: [`supabase/README.md`](supabase/README.md).
 
 Node 20 or newer. The repo pins pnpm through the `packageManager` field.
 
@@ -98,13 +100,9 @@ The owner’s Panchang engine is called only from the Next.js server (`/api/panc
 - Sunrise/sunset and moonrise/moonset feed night shading and imageable windows in altitude charts; tithi/nakshatra are not shown in the UI.
 - Apply `supabase/migrations/20261202_panchang_secrets.sql` and see `apps/web/.env.example`.
 
-## Phase 2 — accounts
+## Accounts, billing, mobile
 
-See `supabase/README.md`. Auth and saved rig profiles are not implemented. Phase 1 keeps a single local session.
-
-## Phase 4 — mobile
-
-An Expo app in `apps/mobile` can import `@dss/core` and `@dss/data`. Do not add browser APIs to those packages. The web framing route (hips2fits and tile assembly) stays on the server; the native app will need the same HTTP endpoint or a shared renderer.
+Auth, cloud lists/gear sync, freemium billing, and admin are implemented (see `supabase/README.md` and `docs/ARCHITECTURE.md`). The Expo app in `apps/mobile` imports `@dss/core` and `@dss/data` for offline planning and calls the web origin for sky/weather/billing. Do not add browser APIs to those packages. Store publish next steps: [`.cursor/plans/05.store_publish_plan_a5def0e6.plan.md`](.cursor/plans/05.store_publish_plan_a5def0e6.plan.md).
 
 ## Deploy on Vercel
 

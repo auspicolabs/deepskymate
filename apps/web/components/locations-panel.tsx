@@ -101,7 +101,7 @@ function AddLocationDialog({ onClose }: { onClose: () => void }) {
     return pool.slice(0, 12);
   }, [query]);
 
-  function useSite(site: Site, activate: boolean) {
+  function selectSite(site: Site, activate: boolean) {
     if (activate) planner.chooseSite(site);
     else planner.saveSite(site);
     onClose();
@@ -131,9 +131,9 @@ function AddLocationDialog({ onClose }: { onClose: () => void }) {
         longitude,
         timezone,
       };
-      useSite(site, activate);
+      selectSite(site, activate);
     } catch {
-      useSite(
+      selectSite(
         {
           id: "custom",
           name: name.trim() || "Custom coordinates",
@@ -170,7 +170,7 @@ function AddLocationDialog({ onClose }: { onClose: () => void }) {
             <div className="location-results">
               <p className="setting-prefix">Search results</p>
               {results.map((site) => (
-                <button key={`${site.name}-${site.latitude}`} type="button" className="ghost rig-option" onClick={() => useSite(site, true)}>
+                <button key={`${site.name}-${site.latitude}`} type="button" className="ghost rig-option" onClick={() => selectSite(site, true)}>
                   <strong>{site.name}</strong>
                   <span>
                     {site.latitude.toFixed(3)}°, {site.longitude.toFixed(3)}° · {site.timezone}
@@ -183,7 +183,7 @@ function AddLocationDialog({ onClose }: { onClose: () => void }) {
             <div className="location-results">
               <p className="setting-prefix">Presets</p>
               {presets.map((site) => (
-                <button key={site.id} type="button" className="ghost rig-option" onClick={() => useSite(site, true)}>
+                <button key={site.id} type="button" className="ghost rig-option" onClick={() => selectSite(site, true)}>
                   <strong>{site.name}</strong>
                   <span>
                     {site.latitude.toFixed(3)}°, {site.longitude.toFixed(3)}° · {site.timezone}

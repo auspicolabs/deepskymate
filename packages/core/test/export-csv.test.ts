@@ -6,7 +6,7 @@ const sample: DeepSkyObject = {
   id: "NGC1976",
   names: ["Great Orion Nebula"],
   aliases: ["M42"],
-  catalogues: ["NGC", "Messier"],
+  catalogues: ["ngc", "messier"],
   type: "HII",
   raDeg: 83.8221,
   decDeg: -5.3911,

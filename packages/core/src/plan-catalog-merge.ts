@@ -1,3 +1,7 @@
+/**
+ * Merge plan_catalog rows with optional app_content extras (plan_catalog_extras).
+ * Used by admin APIs and client entitlement loaders.
+ */
 import {
   DEFAULT_PLAN_CATALOG,
   parseBillingInterval,

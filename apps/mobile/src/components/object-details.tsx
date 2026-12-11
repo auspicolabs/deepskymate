@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import {
-  IMAGEABLE_MIN_ALTITUDE_DEG,
   catalogueLabel,
   formatArcmin,
   formatCatalogueId,

@@ -64,6 +64,10 @@ function fakeTrack(
       moonPhaseAngle: 0,
       moonIlluminatedFraction: options?.illuminatedFraction ?? 0.1,
       moonPhaseName: options?.phaseName ?? "New",
+      solarNightStart: null,
+      solarNightEnd: null,
+      moonRise: null,
+      moonSet: null,
     },
   };
 }

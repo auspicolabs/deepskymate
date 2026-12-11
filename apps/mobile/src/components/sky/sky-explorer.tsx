@@ -438,7 +438,6 @@ export function SkyExplorer({ theme, site, locationReady, target, popularDsos, a
               ))}
               {projectedDsos.map((item) => {
                 const focused = focus?.id === item.object.id;
-                const label = objectTitle(item.object);
                 return (
                   <Circle
                     key={`dso-dot-${item.object.id}`}

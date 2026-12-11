@@ -1,3 +1,7 @@
+/**
+ * Server-only Pro grant: upserts subscriptions + payments after Stripe/Razorpay/admin.
+ * Must stay idempotent with webhook_events. Do not call from the browser.
+ */
 import { getServiceSupabase } from "@/lib/supabase-admin";
 
 export async function grantProLifetime(input: {

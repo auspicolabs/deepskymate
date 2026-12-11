@@ -1,0 +1,7 @@
+# Prefer shared packages
+
+Before copying logic between `apps/web` and `apps/mobile`, check `docs/ARCHITECTURE.md` and `@dss/core` / `@dss/data`.
+
+- Put pure astronomy, entitlement, and sync *mapping* helpers in `@dss/core` (no DOM / React Native).
+- Keep platform UI dual; do not force a shared component library unless asked.
+- Handoff gate: `pnpm check` must stay green.
