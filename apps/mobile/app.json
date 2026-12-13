@@ -2,7 +2,7 @@
   "expo": {
     "name": "DeepSkyMate",
     "slug": "deepskymate",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "deepskymate",
@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.darkskyscapes.deepskymate",
+      "buildNumber": "1",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "DeepSkyMate uses your location to plan tonight's sky from where you are.",
         "NSMotionUsageDescription": "DeepSkyMate uses the compass to point you toward selected targets."
@@ -22,6 +23,7 @@
       },
       "icon": "./assets/images/icon.png",
       "package": "com.darkskyscapes.deepskymate",
+      "versionCode": 1,
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
@@ -49,6 +51,9 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {}
     }
   }
 }
