@@ -73,8 +73,11 @@ Never put `SUPABASE_SERVICE_ROLE_KEY` or payment secrets in the mobile app or Ex
 ```bash
 cd apps/mobile
 
-# Internal / Play testing (preview profile)
+# Internal / Play testing (preview profile → .aab)
 npx eas-cli build -p android --profile preview
+
+# Direct install APK (sideload / device install link)
+npx eas-cli build -p android --profile apk
 
 # Store / production track AAB
 npx eas-cli build -p android --profile production

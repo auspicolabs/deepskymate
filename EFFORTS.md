@@ -3,20 +3,20 @@
 Auto-measured project stats. Refresh with `pnpm efforts:refresh`.
 
 <!-- efforts:measured:start -->
-_Last refreshed: 2026-12-12 (auto)_
+_Last refreshed: 2026-12-13 (auto)_
 
 ## Snapshot
 
 | Metric | Value | Source |
 |--------|-------|--------|
 | Project start (first commit) | **2026-11-12** | `git log --reverse` |
-| Latest commit (as of refresh) | **2026-12-12** | `45544e1` — Start maintainability audit branch with Dropbox-safe pnpm import. |
-| Calendar span | **31 days** (2026-11-12 → 2026-12-12) | First → latest commit date |
-| Days with commits | **14** | Unique `git log` dates |
-| Total commits on `main` | **55** | `git rev-list --count HEAD` |
-| Source files counted | **264** | `apps/` + `packages/` |
-| Current source LOC | **~55,759** | Line count under `apps/` + `packages/` |
-| Git churn (all history) | **+80,907 / -8,821** (net ~**+72,086**) | `git log --numstat` |
+| Latest commit (as of refresh) | **2026-12-13** | `cdc71c2` — Link Expo EAS project id after Dropbox rename failure. |
+| Calendar span | **32 days** (2026-11-12 → 2026-12-13) | First → latest commit date |
+| Days with commits | **15** | Unique `git log` dates |
+| Total commits on `main` | **60** | `git rev-list --count HEAD` |
+| Source files counted | **267** | `apps/` + `packages/` |
+| Current source LOC | **~56,281** | Line count under `apps/` + `packages/` |
+| Git churn (all history) | **+82,589 / -9,364** (net ~**+73,225**) | `git log --numstat` |
 | Cursor agent transcripts (local) | **23** chats under this project | Agent transcript folder |
 
 ---
@@ -38,44 +38,45 @@ _Last refreshed: 2026-12-12 (auto)_
 | 2026-12-06 | 8 |
 | 2026-12-07 | 9 |
 | 2026-12-10 | 3 |
-| 2026-12-12 | 1 |
+| 2026-12-12 | 4 |
+| 2026-12-13 | 2 |
 
 ### Authors
 
 | Author | Commits |
 |--------|--------:|
 | Cursor Agent | 31 |
-| Auspico Labs | 21 |
+| Auspico Labs | 26 |
 | itsardnepu | 17 |
 | evzipmarketing | 13 |
 
 ---
 
-## Lines of code (measured 2026-12-12)
+## Lines of code (measured 2026-12-13)
 
 | Area | Approx. lines |
 |------|-------------:|
-| `apps/web` | 27,666 |
-| `apps/mobile` | 16,390 |
-| `packages/core` | 7,793 |
+| `apps/web` | 27,850 |
+| `apps/mobile` | 16,641 |
+| `packages/core` | 7,880 |
 | `packages/data` | 3,910 |
-| **Total** | **~55,759** |
+| **Total** | **~56,281** |
 
 | Extension | Approx. lines |
 |-----------|-------------:|
-| `.tsx` | 30,272 |
-| `.ts` | 19,643 |
-| `.css` | 5,394 |
-| `.json` | 278 |
-| `.md` | 110 |
+| `.tsx` | 30,555 |
+| `.ts` | 19,730 |
+| `.css` | 5,429 |
+| `.json` | 328 |
+| `.md` | 177 |
 | `.js` | 62 |
 
 | Tests | Value |
 |-------|------:|
-| `packages/core/test` files | 10 |
-| Test LOC (approx.) | ~2,206 |
+| `packages/core/test` files | 11 |
+| Test LOC (approx.) | ~2,237 |
 
-**Heuristic effort:** ~84–168 hours (14 active days × 6–12 h).
+**Heuristic effort:** ~90–180 hours (15 active days × 6–12 h).
 <!-- efforts:measured:end -->
 
 ---
